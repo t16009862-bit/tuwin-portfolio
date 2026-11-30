@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import SponsorMarquee from '../components/SponsorMarquee';
@@ -47,6 +47,18 @@ export default function MediaPress() {
   const [loadError, setLoadError] = useState(false);
   const [sponsors, setSponsors] = useState<{ name: string; imageUrl: string; status: string; description: string }[]>([]);
   const [pressKitUrl, setPressKitUrl] = useState(PUBLISHED_PRESS_KIT_FALLBACK);
+  const pressKit = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const openLinkedPressKit = () => {
+      if (window.location.hash === '#press-kit' && pressKit.current) {
+        pressKit.current.open = true;
+      }
+    };
+    openLinkedPressKit();
+    window.addEventListener('hashchange', openLinkedPressKit);
+    return () => window.removeEventListener('hashchange', openLinkedPressKit);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,26 +133,11 @@ export default function MediaPress() {
     { name: 'Gallery', href: '/gallery' },
     { name: 'Contact', href: '/#contact' },
   ];
-
-
-
-  const featuredRelease: MediaItem = {
-    id: 'start-psa-satellite-2026',
-    category: 'Press Release',
-    source: 'Tuwin Herath Official',
-    date: '22 Nov 2026',
-    title: 'Tuwin Herath Shines in India as Shamil Wakeel Claims PSA Satellite Title',
-    description: 'Sri Lankan squash players impressed in Mumbai, India, as Shamil Wakeel claimed the START PSA Satellite championship and Tuwin Osanda Herath secured third place. Herath fought back from 5–10 in the deciding game to level at 10–10 before narrowly losing his five-game contest.',
-    linkText: 'Read Press Release',
-    url: '/media/start-psa-satellite-2026',
-    imageUrl: '/media/start-psa-satellite-2026/photo',
-  };
-  const displayedMediaItems = [featuredRelease, ...mediaItems.filter((item) => item.id !== featuredRelease.id && item.url !== featuredRelease.url)];
-  const categories = ['All', ...Array.from(new Set(displayedMediaItems.map((item) => item.category)))];
+  const categories = ['All', ...Array.from(new Set(mediaItems.map((item) => item.category)))];
 
   const filteredItems = activeCategory === 'All'
-    ? displayedMediaItems
-    : displayedMediaItems.filter(item => item.category === activeCategory);
+    ? mediaItems
+    : mediaItems.filter(item => item.category === activeCategory);
 
   return (
     <div className="relative min-h-screen bg-[#06070a] text-white font-sans selection:bg-cyan-accent selection:text-black">
@@ -223,7 +220,7 @@ export default function MediaPress() {
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 mx-auto w-full max-w-6xl px-6 py-12 space-y-12">
+      <main className="relative z-10 mx-auto w-full max-w-6xl px-6 py-8 space-y-6">
 
         {/* Title Header */}
         <div className="text-center md:text-left py-6 relative z-10">
@@ -235,7 +232,8 @@ export default function MediaPress() {
         </div>
 
         {/* Press Kit */}
-        <section id="press-kit" className="relative z-10 scroll-mt-24 py-8">
+        <details id="press-kit" ref={pressKit} className="relative z-10 scroll-mt-24">
+          <summary className="w-fit cursor-pointer rounded-sm py-2 text-sm font-bold text-cyan-accent hover:text-white">Official press kit</summary>
           <div className="relative overflow-hidden rounded-3xl border border-cyan-accent/20 bg-gradient-to-r from-[#0d111a] via-[#05060b] to-[#0e121d] p-8 md:p-12 shadow-2xl">
             <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
               <div className="space-y-4 text-center md:text-left max-w-xl">
@@ -288,7 +286,7 @@ export default function MediaPress() {
               </div>
             </div>
           </div>
-        </section>
+        </details>
 
         {/* Sticky Filter Bar */}
         <div className="sticky top-[69px] z-40 bg-[#06070a]/85 backdrop-blur-md py-4 border-b border-white/5 flex items-center justify-between">

@@ -33,20 +33,24 @@ export async function GET() {
   const rows = getSheetRows(workbook, SHEET_NAME);
 
   const items = rows
-    .map((row, index) => ({
-      id: `media-${index}`,
-      category: String(row.category ?? '').trim(),
-      source: String(row.source ?? '').trim(),
-      date: normalizeArticleDate(row.date).label,
-      publishedAt: normalizeArticleDate(row.date).iso,
-      title: String(row.title ?? '').trim(),
-      description: String(row.description ?? '').trim(),
-      linkText: String(row.link_text ?? '').trim(),
-      url: String(row.url ?? '').trim(),
-      imageUrl: String(row.image_url ?? '').trim(),
-      pageUrl: String(row.article_slug ?? '').trim() ? `/media/newspaper/${encodeURIComponent(String(row.article_slug).trim())}` : '',
-    }))
-    .filter((item) => item.title && item.url);
+    .map((row, index) => {
+      const date = normalizeArticleDate(row.date);
+      return {
+        id: `media-${index}`,
+        category: String(row.category ?? '').trim(),
+        source: String(row.source ?? '').trim(),
+        date: date.label,
+        publishedAt: date.iso,
+        title: String(row.title ?? '').trim(),
+        description: String(row.description ?? '').trim(),
+        linkText: String(row.link_text ?? '').trim(),
+        url: String(row.url ?? '').trim(),
+        imageUrl: String(row.image_url ?? '').trim(),
+        pageUrl: String(row.article_slug ?? '').trim() ? `/media/newspaper/${encodeURIComponent(String(row.article_slug).trim())}` : '',
+      };
+    })
+    .filter((item) => item.title && item.url)
+    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 
   return NextResponse.json(items);
 }

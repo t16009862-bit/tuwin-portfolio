@@ -24,7 +24,6 @@ type LatestNewsItem = {
   title: string;
   description: string;
   date: string;
-  publishedAt?: string;
   imageUrl?: string;
   pageUrl?: string;
   source?: string;
@@ -105,22 +104,6 @@ export default function Home() {
   useEffect(() => {
     let cancelled = false;
     const newsCategories = new Set(['news', 'press release', 'recent update', 'report', 'interview', 'interviews', 'sinhala']);
-    const fallback: LatestNewsItem[] = [
-      {
-        title: 'Wakeel wins PSA Satellite crown in India; Herath takes third',
-        description: 'ePRESS covers Tuwin Herath’s third-place finish and Shamil Wakeel’s title at the START PSA Satellite in India.',
-        date: 'Nov 23, 2026', publishedAt: '2026-11-23', source: 'ePRESS', category: 'NEWS',
-        url: 'https://epress.lk/wakeel-wins-psa-satellite-crown-in-india-herath-takes-third/',
-        imageUrl: '/media/start-psa-satellite-2026/photo',
-      },
-      {
-        title: 'Tuwin Herath Shines in India as Shamil Wakeel Claims PSA Satellite Title',
-        description: 'Herath secured third place after saving five match balls in an extraordinary semifinal comeback.',
-        date: 'Nov 22, 2026', publishedAt: '2026-11-22', source: 'Tuwin Herath Official', category: 'Press Release',
-        url: '/media/start-psa-satellite-2026',
-        imageUrl: '/media/start-psa-satellite-2026/photo',
-      },
-    ];
 
     fetch('/api/media', { cache: 'no-store' })
       .then((response) => {
@@ -134,11 +117,6 @@ export default function Home() {
         const seen = new Set<string>();
         const news = items
           .filter((item) => item.title && item.url && newsCategories.has(item.category?.trim().toLowerCase()))
-          .sort((a, b) => {
-            const aTime = Date.parse(a.publishedAt || a.date || '') || 0;
-            const bTime = Date.parse(b.publishedAt || b.date || '') || 0;
-            return bTime - aTime;
-          })
           .filter((item) => {
             const key = item.url.replace(/^https?:\/\/(?:www\.)?tuwinh\.com/i, '').replace(/\/$/, '').toLowerCase();
             if (seen.has(key)) return false;
@@ -146,9 +124,9 @@ export default function Home() {
             return true;
           })
           .slice(0, 2);
-        setRecentUpdates(news.length ? news : fallback);
+        setRecentUpdates(news);
       })
-      .catch(() => { if (!cancelled) setRecentUpdates(fallback); })
+      .catch(() => { if (!cancelled) setRecentUpdates([]); })
       .finally(() => { if (!cancelled) setRecentUpdatesLoaded(true); });
     return () => { cancelled = true; };
   }, []);
@@ -511,6 +489,8 @@ export default function Home() {
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {!recentUpdatesLoaded && recentUpdates.length === 0 ? (
               <p className="col-span-full py-8 text-sm text-slate-400" role="status">Loading latest news…</p>
+            ) : recentUpdates.length === 0 ? (
+              <p className="col-span-full py-8 text-sm text-slate-400" role="status">Latest updates are unavailable.</p>
             ) : recentUpdates.slice(0, 2).map((item) => (
               <article key={item.url} className="flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#0c131d] p-4 shadow-lg transition-colors hover:border-cyan-accent/40 sm:p-5">
                 <div>
