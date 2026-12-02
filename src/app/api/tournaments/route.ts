@@ -35,10 +35,7 @@ export async function GET() {
       category: String(row['Tournament Category'] ?? '').trim(),
       finishedPosition: String(row['Finished Position'] ?? '').trim(),
       status: String(row.Status ?? '').trim(),
-      logos: String(row.logo ?? '')
-        .split(',')
-        .map((l) => l.trim())
-        .filter(Boolean),
+      logos: ['/tournament-psa.jpeg'],
     }))
     .filter((t) => t.name);
 

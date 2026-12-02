@@ -77,7 +77,7 @@ export async function GET() {
           endDate: text(row['End Date']),
           category: text(row['Tournament Category']),
           status: text(row.Status),
-          logos: text(row.logo).split(',').map((logo) => logo.trim()).filter(Boolean),
+          logos: ['/tournament-psa.jpeg'],
         }))
         .filter((item) => item.name && item.status.toLowerCase() === 'upcoming'),
       additionalTopFiveFinishes: tournamentRows
