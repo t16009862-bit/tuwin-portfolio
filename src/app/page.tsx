@@ -135,8 +135,8 @@ export default function Home() {
   useEffect(() => {
     let cancelled = false;
     const startedAt = performance.now();
-    const minimumIntroTime = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1050;
-    const introDeadline = window.setTimeout(() => setIsPageLoading(false), 2200);
+    const minimumIntroTime = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2100;
+    const introDeadline = window.setTimeout(() => setIsPageLoading(false), minimumIntroTime + 50);
     let introFinish: number | undefined;
 
     fetch('/api/home')
