@@ -1,5 +1,6 @@
 'use client';
 
+import CoveragePhoto from '@/app/components/CoveragePhoto';
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -334,7 +335,7 @@ export default function MediaPress() {
                         aria-label={item.pageUrl ? `Open the full newspaper page: ${item.title}` : `Open ${item.title}`}
                         className="block border-b border-white/10 bg-[#0a1018] p-2 text-center hover:bg-[#101b28]"
                       >
-                        <img
+                        <CoveragePhoto
                           src={item.imageUrl}
                           alt={item.pageUrl ? `Original newspaper clipping: ${item.title}` : `Photograph accompanying ${item.title}`}
                           className={item.pageUrl ? 'mx-auto block h-auto max-h-[380px] w-auto max-w-full object-contain' : 'mx-auto h-48 w-full object-contain'}

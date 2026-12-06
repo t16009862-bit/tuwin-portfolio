@@ -1,5 +1,6 @@
 'use client';
 
+import CoveragePhoto from '@/app/components/CoveragePhoto';
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import SponsorMarquee from './components/SponsorMarquee';
@@ -505,7 +506,7 @@ export default function Home() {
                     className="group mb-4 block overflow-hidden rounded-xl border border-white/10 bg-[#080d15] p-1 text-center transition-colors hover:border-cyan-accent/60"
                     aria-label={item.pageUrl ? `Open full newspaper page: ${item.title}` : `Read ${item.title}`}
                   >
-                    <img
+                    <CoveragePhoto
                       src={item.imageUrl || '/tuwin-profile-2026.jpg'}
                       alt={item.pageUrl ? `Original full-page newspaper clipping: ${item.title}` : `Photograph accompanying ${item.title}`}
                       className={item.pageUrl ? 'mx-auto block h-auto max-h-[475px] w-auto max-w-full object-contain' : 'mx-auto block h-56 w-full object-contain sm:h-64'}
