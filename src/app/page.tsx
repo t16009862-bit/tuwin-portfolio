@@ -1,5 +1,6 @@
 'use client';
 
+import defaults from "./sections.json";
 import CoveragePhoto from '@/app/components/CoveragePhoto';
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
@@ -100,6 +101,7 @@ export default function Home() {
     email: 'tuwinosanda@gmail.com',
     phoneNumbers: ['+94771182429', '+8613002144061'],
   });
+  const [settings,setSettings] = useState(defaults);
   const [isPageLoading, setIsPageLoading] = useState(true);
 
   useEffect(() => {
@@ -153,6 +155,7 @@ export default function Home() {
         coaches?: typeof coaches;
         contact?: Partial<typeof contact>;
         careerAchievements?: typeof careerAchievements;
+        settings?: typeof defaults;
         timelineData?: typeof timelineData;
         competencyPoints?: typeof competencyPoints;
         trainingHistory?: typeof trainingHistory;
@@ -178,6 +181,7 @@ export default function Home() {
           phoneNumbers: data.contact?.phoneNumbers?.length ? data.contact.phoneNumbers : prev.phoneNumbers,
         }));
         setCareerAchievements(data.careerAchievements ?? []);
+        if(data.settings) setSettings(data.settings);
         setTimelineData(data.timelineData ?? []);
         setCompetencyPoints(data.competencyPoints ?? []);
         setTrainingHistory(data.trainingHistory ?? []);
@@ -398,13 +402,13 @@ export default function Home() {
 
           {/* Large Ghosted Background Text */}
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none opacity-[0.02] text-[7rem] sm:text-[11rem] md:text-[14rem] font-black uppercase tracking-widest text-cyan-accent z-0 text-center w-full leading-none">
-            READY TO COMPETE
+            {settings.Introduction.Banner}
           </div>
 
           <div className="order-2 lg:order-1 flex-1 space-y-6 text-center lg:text-left animate-fade-in z-10">
             <div className="inline-flex items-center gap-2 rounded-full border border-cyan-accent/30 bg-cyan-accent/5 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.3em] text-cyan-accent shadow-sm">
               <span className="h-2 w-2 rounded-full bg-cyan-accent animate-ping"></span>
-              Sri Lanka • Squash • Elite Performance
+              {settings.Introduction.Tagline}
             </div>
 
             <h1 className="text-5xl font-extrabold tracking-tight sm:text-6xl md:text-8xl text-white leading-none uppercase">
@@ -413,7 +417,7 @@ export default function Home() {
             </h1>
 
             <h2 className="text-xl font-bold uppercase tracking-[0.15em] text-orange-accent sm:text-2xl">
-              International Squash Player <span className="text-white">•</span> PSA Touring Professional
+              {settings.Introduction.Role} <span className="text-white">•</span> {settings.Introduction.Tour}
             </h2>
 
             <p className="mx-auto lg:mx-0 max-w-lg text-justify text-base text-white/90 leading-relaxed md:text-lg">
@@ -483,7 +487,7 @@ export default function Home() {
           <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.3em] text-cyan-accent">Latest from the circuit</p>
-              <h2 className="text-2xl font-extrabold uppercase tracking-tight text-white sm:text-3xl">Recent Updates</h2>
+              <h2 className="text-2xl font-extrabold uppercase tracking-tight text-white sm:text-3xl">{settings.Introduction.News}</h2>
             </div>
             <Link href="/media" className="text-xs font-bold uppercase tracking-widest text-cyan-accent hover:text-white">All Media &amp; News →</Link>
           </div>
@@ -553,27 +557,27 @@ export default function Home() {
               <div className="p-7 sm:p-10 lg:p-12">
                 <div className="flex flex-wrap items-center gap-3 mb-6">
                   <span className="inline-flex items-center rounded-full bg-cyan-accent px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.2em] text-black">
-                    Impact Beyond Competition
+                    {settings.Recognition.Heading}
                   </span>
                   <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">
-                    Official recognition · 2 November 2026
+                    {settings.Recognition.Date}
                   </span>
                 </div>
 
                 <p className="text-xs font-bold uppercase tracking-[0.28em] text-cyan-accent mb-3">
-                  Sri Lanka Squash Recognition
+                  {settings.Recognition.Subtitle}
                 </p>
                 <h3 className="max-w-3xl text-2xl sm:text-3xl lg:text-4xl font-extrabold uppercase leading-tight tracking-tight text-white">
-                  Bringing Winged Falcon to the Colombo Junior Squash Championship
+                  {settings.Recognition.Title}
                 </h3>
 
                 <p className="mt-6 max-w-3xl text-sm sm:text-base leading-relaxed text-slate-300">
-                  Recognized by Sri Lanka Squash for coordinating the partnership with Winged Falcon as the Official Racket Sponsor of the Colombo Junior Squash Championship 2026. The partnership added value to the tournament, supported the recognition of young athletes, and established a foundation for future tournaments and development initiatives.
+                  {settings.Recognition.Description}
                 </p>
 
                 <div className="mt-7 flex flex-col sm:flex-row gap-3">
                   <a
-                    href="/official-letter"
+                    href={settings.Recognition.LetterURL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-accent px-5 py-3 text-xs font-black uppercase tracking-wider text-black transition-all hover:bg-cyan-300 hover:-translate-y-0.5"
@@ -584,7 +588,7 @@ export default function Home() {
                     </svg>
                   </a>
                   <a
-                    href="https://www.dailymirror.lk/breaking-news/Junior-Open-Squash-Championship-concludes-with-176-players-from-nine-countries/108-353823"
+                    href={settings.Recognition.CoverageURL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-xs font-black uppercase tracking-wider text-white transition-all hover:border-cyan-accent/40 hover:bg-cyan-accent/5"
@@ -602,13 +606,13 @@ export default function Home() {
                     </svg>
                   </div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-slate-500">Recognition issued by</p>
-                  <p className="mt-2 text-lg font-extrabold uppercase tracking-wide text-white">Sri Lanka Squash</p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-400">Group Captain Eranda Geeganage · President</p>
+                  <p className="mt-2 text-lg font-extrabold uppercase tracking-wide text-white">{settings.Recognition.Issuer}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-400">{settings.Recognition.Signatory}</p>
                 </div>
 
                 <Image
-                  src="/winged-falcon-racket-handover.jpg"
-                  alt="Tuwin Herath with Winged Falcon rackets at Diamond Squash"
+                  unoptimized={settings.Recognition.PhotoURL.startsWith("https://")} src={settings.Recognition.PhotoURL}
+                  alt={settings.Recognition.Caption}
                   width={1440}
                   height={1920}
                   sizes="(max-width: 1023px) 100vw, 350px"
@@ -618,15 +622,15 @@ export default function Home() {
                 <dl className="space-y-4 border-t border-white/5 pt-6 text-xs">
                   <div>
                     <dt className="font-bold uppercase tracking-widest text-slate-500">Championship</dt>
-                    <dd className="mt-1 font-semibold text-slate-200">Colombo Junior Squash Championship 2026</dd>
+                    <dd className="mt-1 font-semibold text-slate-200">{settings.Recognition.Championship}</dd>
                   </div>
                   <div>
                     <dt className="font-bold uppercase tracking-widest text-slate-500">Dates</dt>
-                    <dd className="mt-1 font-semibold text-slate-200">24–28 October 2026</dd>
+                    <dd className="mt-1 font-semibold text-slate-200">{settings.Recognition.Dates}</dd>
                   </div>
                   <div>
                     <dt className="font-bold uppercase tracking-widest text-slate-500">Venue</dt>
-                    <dd className="mt-1 font-semibold text-slate-200">Rathmalana Air Force Base Squash Complex</dd>
+                    <dd className="mt-1 font-semibold text-slate-200">{settings.Recognition.Venue}</dd>
                   </div>
                 </dl>
               </div>
@@ -636,16 +640,12 @@ export default function Home() {
 
         <section id="podiums" className="border-b border-white/5 py-16">
           <h2 className="mb-6 text-3xl font-extrabold uppercase tracking-tight text-white">
-            3 International Podium Finishes
+            {settings.Podiums.length} International Podium Finishes
           </h2>
           <div className="grid gap-4 md:grid-cols-3">
-            {[
-              ['START Squash PSA Satellite', 'Mokashi, India · November 2026'],
-              ['China Squash Tour S5', 'Shanghai, China · December 2025'],
-              ['QSF 3 PSA Satellite', 'Doha, Qatar · March 2025'],
-            ].map(([event, location]) => (
-              <article key={event} className="glass-card-layered rounded-2xl p-5">
-                <p className="text-sm font-bold text-cyan-accent">3rd place</p>
+            {settings.Podiums.map(({Event:event,Location:location,Result}, index) => (
+              <article key={event+index} className="glass-card-layered rounded-2xl p-5">
+                <p className="text-sm font-bold text-cyan-accent">{Result}</p>
                 <h3 className="mt-2 text-lg font-bold text-white">{event}</h3>
                 <p className="mt-2 text-sm text-slate-300">{location}</p>
               </article>

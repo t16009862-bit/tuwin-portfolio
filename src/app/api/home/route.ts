@@ -1,3 +1,4 @@
+import defaults from "../../sections.json";
 import { NextResponse } from 'next/server';
 import { fetchWorkbook, getSheetRows } from '@/lib/sheet';
 
@@ -48,7 +49,19 @@ export async function GET() {
       }
     }
 
+    const settings = {...defaults};
+    const valid = (item: Record<string,unknown>, sample: Record<string,string>) =>
+      Object.keys(sample).every(k => typeof item?.[k] === 'string' && (!k.endsWith('URL') || /^(https:\/\/[^/\s]+|\/[a-zA-Z0-9_-])/.test(String(item[k]))));
+    for (const row of getSheetRows(workbook,'WebsiteSections')) {
+      try {
+        const value = JSON.parse(String(row.Value));
+        if(row.Section === 'Introduction' && valid(value,defaults.Introduction)) settings.Introduction=value;
+        if(row.Section === 'Recognition' && valid(value,defaults.Recognition)) settings.Recognition=value;
+        if(row.Section === 'Podiums' && Array.isArray(value) && value.every(v=>valid(v,defaults.Podiums[0]))) settings.Podiums=value;
+      } catch { /* Keep the last readable version. */ }
+    }
     return NextResponse.json({
+      settings,
       bio: {
         name: text(bioRow.Name),
         worldRank: text(bioRow['World Rank']),
