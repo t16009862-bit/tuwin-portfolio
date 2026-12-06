@@ -138,10 +138,11 @@ export default function Home() {
     let cancelled = false;
     const startedAt = performance.now();
     const minimumIntroTime = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2100;
-    const introDeadline = window.setTimeout(() => setIsPageLoading(false), minimumIntroTime + 50);
+    const controller = new AbortController();
+    const introDeadline = window.setTimeout(() => controller.abort(), 15000);
     let introFinish: number | undefined;
 
-    fetch('/api/home')
+    fetch('/api/home', { cache: 'no-store', signal: controller.signal })
       .then((res) => {
         if (!res.ok) throw new Error('Failed to load homepage');
         return res.json();
@@ -204,6 +205,7 @@ export default function Home() {
     return () => {
       cancelled = true;
       window.clearTimeout(introDeadline);
+      controller.abort();
       window.clearTimeout(introFinish);
     };
   }, []);
@@ -398,10 +400,9 @@ export default function Home() {
       <main className="homepage-main relative z-10 mx-auto w-full max-w-6xl px-6">
 
         {/* 1. Hero Section */}
-        <section id="home" className="relative overflow-hidden flex min-h-[90vh] flex-col items-center justify-center py-16 lg:py-24 lg:flex-row lg:justify-between gap-12 border-b border-white/5">
+        <section id="home" className="relative overflow-hidden flex min-h-[90vh] flex-col items-center justify-center pt-24 pb-16 lg:pt-28 lg:pb-24 lg:flex-row lg:justify-between gap-12 border-b border-white/5">
 
-          {/* Large Ghosted Background Text */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 select-none pointer-events-none opacity-[0.02] text-[7rem] sm:text-[11rem] md:text-[14rem] font-black uppercase tracking-widest text-cyan-accent z-0 text-center w-full leading-none">
+          <div className="absolute inset-x-0 top-0 border-b border-cyan-accent/20 bg-gradient-to-r from-transparent via-cyan-accent/10 to-transparent px-3 py-4 text-center text-balance text-sm font-black italic uppercase tracking-wider text-white sm:text-xl">
             {settings.Introduction.Banner}
           </div>
 

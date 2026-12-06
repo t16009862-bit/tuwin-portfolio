@@ -127,7 +127,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .homepage-intro { display: none; }
+  .homepage-intro-wordmark::before { display: none; }
 }
 
 /* At impact the diameter is 156vmax, exceeding even a square viewport's diagonal. */
@@ -400,4 +400,32 @@ body {
     transition-duration: 0.01ms !important;
   }
 
+}
+
+/* Keep the opening screen opaque until the homepage request settles. */
+.homepage-intro[aria-hidden="false"]::after {
+  content: "";
+  position: absolute;
+  bottom: 10%;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 2px solid #ffffff45;
+  border-top-color: var(--accent-cyan);
+  border-radius: 50%;
+  opacity: 0;
+  animation: intro-wait 900ms linear 2.35s infinite;
+}
+@keyframes intro-wait {
+  from { opacity: 1; transform: rotate(0deg); }
+  to { opacity: 1; transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .homepage-intro[aria-hidden="false"]::after {
+    content: "Loading…";
+    width: auto;
+    height: auto;
+    border: none;
+    opacity: 1;
+    animation: none;
+  }
 }
