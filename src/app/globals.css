@@ -429,3 +429,45 @@ body {
     animation: none;
   }
 }
+
+/* The flag sits behind the entire homepage and stays in view while scrolling. */
+.homepage-flag-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.17;
+}
+
+.homepage-flag-cloth {
+  display: flex;
+  width: min(96vw, 180svh);
+  aspect-ratio: 2 / 1;
+}
+
+.homepage-flag-fold {
+  flex: 0 0 var(--flag-slice-size);
+  background: url('/sri-lanka-flag.png') var(--flag-image-position) center /
+    var(--flag-image-size) 100% no-repeat;
+  animation: homepage-flag-wave 4.8s ease-in-out var(--flag-wave-delay) infinite;
+}
+
+@keyframes homepage-flag-wave {
+  0%, 100% {
+    transform: translateY(calc(0px - var(--flag-wave-height))) scaleY(0.98) scaleX(1.02);
+    filter: brightness(0.79);
+  }
+  50% {
+    transform: translateY(var(--flag-wave-height)) scaleY(1.02) scaleX(1.02);
+    filter: brightness(1.17);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .homepage-flag-fold {
+    animation: none;
+  }
+}

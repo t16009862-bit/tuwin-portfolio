@@ -11,6 +11,8 @@ import RollingNumber from './components/RollingNumber';
 import ArticleComments from './components/ArticleComments';
 import { articleCommentKey, START_SATELLITE_ARTICLE } from '@/lib/article-comments';
 
+const FLAG_FOLD_COUNT = 24;
+
 type BiographyHighlight = { title: string; heading: string; description: string };
 type Testimonial = {
   name: string;
@@ -303,6 +305,24 @@ export default function Home() {
       {/* Background aurora gradients */}
       <div className="aurora-bg"></div>
 
+      <div className="homepage-flag-background" aria-hidden="true">
+        <div className="homepage-flag-cloth">
+          {Array.from({ length: FLAG_FOLD_COUNT }, (_, index) => (
+            <span
+              key={index}
+              className="homepage-flag-fold"
+              style={{
+                '--flag-slice-size': `${100 / FLAG_FOLD_COUNT}%`,
+                '--flag-image-size': `${FLAG_FOLD_COUNT * 100}%`,
+                '--flag-image-position': `${(index / (FLAG_FOLD_COUNT - 1)) * 100}%`,
+                '--flag-wave-delay': `${-index * 0.16}s`,
+                '--flag-wave-height': `${4 + index * 0.55}px`,
+              } as React.CSSProperties}
+            />
+          ))}
+        </div>
+      </div>
+
       {/* Subtle overlay grid */}
       <div className="absolute inset-0 grid-overlay opacity-[0.15] pointer-events-none z-0"></div>
 
@@ -400,12 +420,7 @@ export default function Home() {
       <main className="homepage-main relative z-10 mx-auto w-full max-w-6xl px-6">
 
         {/* 1. Hero Section */}
-        <section id="home" className="relative isolate overflow-hidden flex min-h-[90vh] flex-col items-center justify-center pt-24 pb-16 lg:pt-28 lg:pb-24 lg:flex-row lg:justify-between gap-12 border-b border-white/5">
-
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10 bg-[url('/sri-lanka-flag.png')] bg-contain bg-center bg-no-repeat opacity-25"
-          />
+        <section id="home" className="relative overflow-hidden flex min-h-[90vh] flex-col items-center justify-center pt-24 pb-16 lg:pt-28 lg:pb-24 lg:flex-row lg:justify-between gap-12 border-b border-white/5">
 
           <div className="absolute inset-x-0 top-0 border-b border-cyan-accent/20 bg-gradient-to-r from-transparent via-cyan-accent/10 to-transparent px-3 py-4 text-center text-balance text-sm font-black italic uppercase tracking-wider text-white sm:text-xl">
             {settings.Introduction.Banner}
