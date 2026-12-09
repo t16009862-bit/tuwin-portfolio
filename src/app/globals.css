@@ -516,23 +516,46 @@ body {
   }
 }
 
+.homepage-flag-mobile {
+  display: none;
+}
+
 @media (max-width: 767px) {
   .homepage-flag-background {
     opacity: 0.22;
   }
 
   .homepage-flag-cloth {
-    width: 118vw;
+    display: none;
+  }
+
+  .homepage-flag-mobile {
+    display: flex;
+    width: 106vw;
+    aspect-ratio: 2 / 1;
+  }
+
+  .homepage-flag-mobile span {
+    flex: 0 0 var(--fold-width);
+    background: url('/sri-lanka-flag.png') var(--flag-texture-position) center /
+      var(--flag-texture-width) 100% no-repeat;
   }
 }
 
 @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
-  .homepage-flag-cloth:not(:has(canvas[data-painted])) {
-    animation: homepage-flag-fallback 5s ease-in-out infinite alternate;
+  .homepage-flag-mobile span {
+    animation: homepage-flag-mobile-wave 3.6s ease-in-out var(--fold-delay) infinite;
   }
 }
 
-@keyframes homepage-flag-fallback {
-  from { transform: perspective(40rem) rotateY(-7deg) skewY(-2deg); }
-  to { transform: perspective(40rem) rotateY(7deg) skewY(2deg); }
+@keyframes homepage-flag-mobile-wave {
+  0%, 100% {
+    transform: translate3d(0, -11px, 0) scale(1.06, 0.98);
+    filter: brightness(0.7);
+  }
+
+  50% {
+    transform: translate3d(0, 11px, 0) scale(1.06, 1.03);
+    filter: brightness(1.25);
+  }
 }

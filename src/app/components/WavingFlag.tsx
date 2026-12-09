@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useRef } from 'react';
 
 const FLAG_WIDTH = 720;
 const FLAG_HEIGHT = 360;
 const PADDING = 50;
+const MOBILE_FOLDS = 24;
 
 
 export default function WavingFlag() {
@@ -61,6 +62,7 @@ export default function WavingFlag() {
 
     function restart() {
       cancelAnimationFrame(frame);
+      if (window.matchMedia('(max-width: 767px)').matches) return;
       if (!texture.complete || !texture.naturalWidth) return;
       lastPaint = 0;
       if (document.visibilityState === 'visible') frame = requestAnimationFrame(paint);
@@ -70,12 +72,15 @@ export default function WavingFlag() {
     texture.src = '/sri-lanka-flag.png';
     motion.addEventListener('change', restart);
     window.addEventListener('pageshow', restart);
+    const phone = window.matchMedia('(max-width: 767px)');
+    phone.addEventListener('change', restart);
     document.addEventListener('visibilitychange', restart);
     return () => {
       texture.onload = null;
       cancelAnimationFrame(frame);
       motion.removeEventListener('change', restart);
       window.removeEventListener('pageshow', restart);
+      phone.removeEventListener('change', restart);
       document.removeEventListener('visibilitychange', restart);
     };
   }, []);
@@ -84,6 +89,16 @@ export default function WavingFlag() {
     <div className="homepage-flag-background" aria-hidden="true">
       <div className="homepage-flag-cloth">
         <canvas ref={canvasRef} width={FLAG_WIDTH} height={FLAG_HEIGHT + PADDING * 2} />
+      </div>
+      <div className="homepage-flag-mobile">
+        {Array.from({ length: MOBILE_FOLDS }, (_, index) => (
+          <span key={index} style={{
+            '--fold-width': `${100 / MOBILE_FOLDS}%`,
+            '--flag-texture-width': `${MOBILE_FOLDS * 100}%`,
+            '--flag-texture-position': `${100 * index / (MOBILE_FOLDS - 1)}%`,
+            '--fold-delay': `${-0.14 * index}s`,
+          } as CSSProperties} />
+        ))}
       </div>
     </div>
   );
