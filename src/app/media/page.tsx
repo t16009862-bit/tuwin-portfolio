@@ -1,5 +1,7 @@
 'use client';
 
+import NewsletterSignup from '@/app/components/NewsletterSignup';
+
 import CoveragePhoto from '@/app/components/CoveragePhoto';
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -288,6 +290,8 @@ export default function MediaPress() {
             </div>
           </div>
         </details>
+
+        <NewsletterSignup />
 
         {/* Sticky Filter Bar */}
         <div className="sticky top-[69px] z-40 bg-[#06070a]/85 backdrop-blur-md py-4 border-b border-white/5 flex items-center justify-between">

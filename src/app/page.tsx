@@ -1,5 +1,7 @@
 'use client';
 
+import NewsletterSignup from '@/app/components/NewsletterSignup';
+
 import defaults from "./sections.json";
 import CoveragePhoto from '@/app/components/CoveragePhoto';
 import React, { useEffect, useState } from 'react';
@@ -1393,6 +1395,8 @@ export default function Home() {
       </main>
 
       {/* Footer */}
+      <div className="relative z-10 px-6"><NewsletterSignup /></div>
+
       <footer className="border-t border-white/5 bg-[#06070a] py-12 relative z-10">
         <div className="mx-auto w-full max-w-6xl px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div>
