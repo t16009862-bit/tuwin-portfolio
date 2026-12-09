@@ -1398,6 +1398,14 @@ export default function Home() {
             <p className="text-xs text-slate-400 mt-1 uppercase tracking-wider">
               Professional Squash Athlete Portfolio
             </p>
+            <a href="/letterhead" rel="nofollow" aria-label="Official Letterhead, password required"
+              className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg border border-cyan-accent/50 px-4 py-2 text-sm font-semibold text-cyan-accent hover:bg-cyan-accent hover:text-black focus-visible:outline-2">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="5" y="10" width="14" height="11" rx="2" />
+                <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
+              </svg>
+              Official Letterhead
+            </a>
             <div className="flex gap-4 mt-3">
               <a href="https://www.instagram.com/tuwin.herath?igsh=MjZmNG84NDF5dGdn
 " className="p-2 bg-white/5 rounded-full text-cyan-accent hover:bg-cyan-accent hover:text-black transition-all">
