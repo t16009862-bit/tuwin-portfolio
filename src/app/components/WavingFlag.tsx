@@ -1,12 +1,11 @@
 'use client';
 
-import { type CSSProperties, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 const FLAG_WIDTH = 720;
 const FLAG_HEIGHT = 360;
 const PADDING = 50;
-const MOBILE_FOLDS = 24;
-
+const STRIP_WIDTH = 4;
 
 export default function WavingFlag() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -16,7 +15,6 @@ export default function WavingFlag() {
     const context = canvas?.getContext('2d');
     if (!canvas || !context) return;
 
-    const stripWidth = window.matchMedia('(max-width: 767px)').matches ? 8 : 4;
     const texture = new Image();
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
@@ -37,16 +35,16 @@ export default function WavingFlag() {
       if (now - lastPaint >= 32 || lastPaint === 0) {
         lastPaint = now;
         const time = motion.matches ? 0 : now / 1000;
-        context!.resetTransform();
+        context!.setTransform(1, 0, 0, 1, 0, 0);
         context!.clearRect(0, 0, FLAG_WIDTH, FLAG_HEIGHT + PADDING * 2);
 
-        for (let x = 0; x < FLAG_WIDTH; x += stripWidth) {
+        for (let x = 0; x < FLAG_WIDTH; x += STRIP_WIDTH) {
           const left = surface(x, time);
-          const right = surface(x + stripWidth, time);
+          const right = surface(x + STRIP_WIDTH, time);
           const height = FLAG_HEIGHT * left.scale;
           const top = PADDING + left.y + (FLAG_HEIGHT - height) / 2;
-          const slope = (right.y - left.y - FLAG_HEIGHT * (right.scale - left.scale) / 2) / stripWidth;
-          const width = Math.min(stripWidth + 1, FLAG_WIDTH - x);
+          const slope = (right.y - left.y - FLAG_HEIGHT * (right.scale - left.scale) / 2) / STRIP_WIDTH;
+          const width = Math.min(STRIP_WIDTH + 1, FLAG_WIDTH - x);
           context!.setTransform(1, slope, 0, 1, x, top);
           context!.drawImage(texture, x * texture.width / FLAG_WIDTH, 0,
             width * texture.width / FLAG_WIDTH, texture.height, 0, 0, width, height);
@@ -62,7 +60,6 @@ export default function WavingFlag() {
 
     function restart() {
       cancelAnimationFrame(frame);
-      if (window.matchMedia('(max-width: 767px)').matches) return;
       if (!texture.complete || !texture.naturalWidth) return;
       lastPaint = 0;
       if (document.visibilityState === 'visible') frame = requestAnimationFrame(paint);
@@ -72,15 +69,12 @@ export default function WavingFlag() {
     texture.src = '/sri-lanka-flag.png';
     motion.addEventListener('change', restart);
     window.addEventListener('pageshow', restart);
-    const phone = window.matchMedia('(max-width: 767px)');
-    phone.addEventListener('change', restart);
     document.addEventListener('visibilitychange', restart);
     return () => {
       texture.onload = null;
       cancelAnimationFrame(frame);
       motion.removeEventListener('change', restart);
       window.removeEventListener('pageshow', restart);
-      phone.removeEventListener('change', restart);
       document.removeEventListener('visibilitychange', restart);
     };
   }, []);
@@ -89,16 +83,6 @@ export default function WavingFlag() {
     <div className="homepage-flag-background" aria-hidden="true">
       <div className="homepage-flag-cloth">
         <canvas ref={canvasRef} width={FLAG_WIDTH} height={FLAG_HEIGHT + PADDING * 2} />
-      </div>
-      <div className="homepage-flag-mobile">
-        {Array.from({ length: MOBILE_FOLDS }, (_, index) => (
-          <span key={index} style={{
-            '--fold-width': `${100 / MOBILE_FOLDS}%`,
-            '--flag-texture-width': `${MOBILE_FOLDS * 100}%`,
-            '--flag-texture-position': `${100 * index / (MOBILE_FOLDS - 1)}%`,
-            '--fold-delay': `${-0.14 * index}s`,
-          } as CSSProperties} />
-        ))}
       </div>
     </div>
   );
