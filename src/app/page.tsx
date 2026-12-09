@@ -219,16 +219,17 @@ export default function Home() {
     e.preventDefault();
     setInquiryStatus('sending');
     try {
-      const body = new URLSearchParams({
-        'form-name': 'tuwin-inquiry',
+      const body = JSON.stringify({
+        source: 'contact',
+        website: String(new FormData(e.currentTarget).get('bot-field') ?? ''),
         name: inquiryForm.name,
         email: inquiryForm.email,
         message: inquiryForm.message,
       });
-      const res = await fetch('/__forms.html', {
+      const res = await fetch('/api/inquiry', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString(),
+        headers: { 'Content-Type': 'application/json' },
+        body,
       });
       if (!res.ok) throw new Error('Request failed');
       setInquiryStatus('success');
@@ -1306,13 +1307,9 @@ export default function Home() {
               <form
                 name="tuwin-inquiry"
                 method="POST"
-                action="/__forms.html"
-                data-netlify="true"
-                data-netlify-honeypot="bot-field"
                 className="space-y-4 z-10 relative"
                 onSubmit={handleInquirySubmit}
               >
-                <input type="hidden" name="form-name" value="tuwin-inquiry" />
                 <p className="hidden" aria-hidden="true">
                   <label>
                     Do not fill this out: <input name="bot-field" tabIndex={-1} autoComplete="off" />
@@ -1376,7 +1373,7 @@ export default function Home() {
 
                 {inquiryStatus === 'success' && (
                   <p className="text-center text-xs font-semibold uppercase tracking-widest text-cyan-accent">
-                    Inquiry sent successfully. Thank you!
+                    Inquiry received. Thank you!
                   </p>
                 )}
                 {inquiryStatus === 'error' && (

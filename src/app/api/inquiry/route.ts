@@ -1,54 +1,47 @@
-import { Resend } from 'resend';
-import { NextResponse } from 'next/server';
+import { head, put } from '@vercel/blob';
+import { createHmac } from 'node:crypto';
 
 export const dynamic = 'force-dynamic';
 
-const INQUIRY_RECIPIENT = 'tuwinosanda@gmail.com';
-const INQUIRY_SENDER = 'Tuwin Website <inquiries@tuwinh.com>';
-const INQUIRY_CONFIG_VERSION = '2026-10-14-domain-sender';
-
-export async function GET() {
-  return NextResponse.json({ ready: true, version: INQUIRY_CONFIG_VERSION });
-}
-
-let resend: Resend | null = null;
-function getResend() {
-  if (!resend) {
-    if (!process.env.RESEND_API_KEY) {
-      throw new Error('RESEND_API_KEY is not set.');
-    }
-    resend = new Resend(process.env.RESEND_API_KEY);
-  }
-  return resend;
+export function GET() {
+  return Response.json({ ready: Boolean(process.env.BLOB_READ_WRITE_TOKEN), delivery: 'private-inbox' });
 }
 
 export async function POST(request: Request) {
-  const { name, email, message } = await request.json();
+  const token = process.env.BLOB_READ_WRITE_TOKEN;
+  if (!token) return Response.json({ error: 'The inquiry inbox is unavailable.' }, { status: 503 });
 
-  if (!name || !email || !message) {
-    return NextResponse.json({ error: 'Name, email, and message are required.' }, { status: 400 });
-  }
-
-  let client: Resend;
+  const raw = await request.text();
+  if (Buffer.byteLength(raw) > 24_000) return Response.json({ error: 'Inquiry is too long.' }, { status: 413 });
+  let body;
   try {
-    client = getResend();
-  } catch (err) {
-    console.error('Resend init error:', err);
-    return NextResponse.json({ error: 'Email service is not configured.' }, { status: 500 });
+    body = JSON.parse(raw);
+  } catch {
+    return Response.json({ error: 'Invalid inquiry.' }, { status: 400 });
   }
-
-  const { error } = await client.emails.send({
-    from: INQUIRY_SENDER,
-    to: INQUIRY_RECIPIENT,
-    replyTo: email,
-    subject: `New Inquiry from ${name}`,
-    text: `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`,
-  });
-
-  if (error) {
-    console.error('Resend error:', error);
-    return NextResponse.json({ error: 'Failed to send inquiry.' }, { status: 502 });
+  const name = typeof body?.name === 'string' ? body.name.trim() : '';
+  const email = typeof body?.email === 'string' ? body.email.trim() : '';
+  const message = typeof body?.message === 'string' ? body.message.trim() : '';
+  if (!name || name.length > 120 || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      !message || message.length > 5000) {
+    return Response.json({ error: 'Enter your name, a valid email address and a message up to 5,000 characters.' }, { status: 400 });
   }
+  if (body.website) return Response.json({ error: 'Inquiry could not be accepted.' }, { status: 400 });
 
-  return NextResponse.json({ success: true });
+  const now = new Date();
+  const source = body.source === 'sponsorship' ? 'sponsorship' : 'contact';
+  const receipt = createHmac('sha256', token)
+    .update(JSON.stringify([name, email, message, source, Math.floor(now.getTime() / 60000)]))
+    .digest('hex').slice(0, 32);
+  const pathname = `inquiries/${now.toISOString().slice(0, 10)}/${receipt}.json`;
+  try {
+    await put(pathname, JSON.stringify({ name, email, message, source, receivedAt: now.toISOString() }), {
+      access: 'private', addRandomSuffix: false, allowOverwrite: false, contentType: 'application/json',
+    });
+  } catch {
+    if (!await head(pathname).catch(() => null)) {
+      return Response.json({ error: 'The inquiry could not be saved.' }, { status: 503 });
+    }
+  }
+  return Response.json({ success: true, delivery: 'private-inbox' }, { status: 201 });
 }

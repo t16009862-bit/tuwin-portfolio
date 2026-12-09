@@ -95,17 +95,17 @@ export default function Packages() {
     ].filter(Boolean).join('\n\n');
 
     try {
-      const body = new URLSearchParams({
-        'form-name': 'tuwin-inquiry',
-        'bot-field': String(new FormData(e.currentTarget).get('bot-field') ?? ''),
-        name: inquiryForm.name.trim(),
-        email: inquiryForm.email.trim(),
+      const body = JSON.stringify({
+        source: 'sponsorship',
+        website: String(new FormData(e.currentTarget).get('bot-field') ?? ''),
+        name: inquiryForm.name,
+        email: inquiryForm.email,
         message: composedMessage,
       });
-      const res = await fetch('/__forms.html', {
+      const res = await fetch('/api/inquiry', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString(),
+        headers: { 'Content-Type': 'application/json' },
+        body,
       });
       if (!res.ok) throw new Error('Request failed');
       setInquiryStatus('success');
@@ -594,7 +594,7 @@ export default function Packages() {
 
                 {inquiryStatus === 'success' && (
                   <p role="status" className="text-center text-xs font-semibold uppercase tracking-widest text-cyan-accent">
-                    Inquiry sent successfully. Thank you!
+                    Inquiry received. Thank you!
                   </p>
                 )}
                 {inquiryStatus === 'error' && (
