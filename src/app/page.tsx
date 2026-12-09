@@ -400,7 +400,12 @@ export default function Home() {
       <main className="homepage-main relative z-10 mx-auto w-full max-w-6xl px-6">
 
         {/* 1. Hero Section */}
-        <section id="home" className="relative overflow-hidden flex min-h-[90vh] flex-col items-center justify-center pt-24 pb-16 lg:pt-28 lg:pb-24 lg:flex-row lg:justify-between gap-12 border-b border-white/5">
+        <section id="home" className="relative isolate overflow-hidden flex min-h-[90vh] flex-col items-center justify-center pt-24 pb-16 lg:pt-28 lg:pb-24 lg:flex-row lg:justify-between gap-12 border-b border-white/5">
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 bg-[url('/sri-lanka-flag.png')] bg-contain bg-center bg-no-repeat opacity-25"
+          />
 
           <div className="absolute inset-x-0 top-0 border-b border-cyan-accent/20 bg-gradient-to-r from-transparent via-cyan-accent/10 to-transparent px-3 py-4 text-center text-balance text-sm font-black italic uppercase tracking-wider text-white sm:text-xl">
             {settings.Introduction.Banner}
@@ -408,7 +413,7 @@ export default function Home() {
 
           <div className="order-2 lg:order-1 flex-1 space-y-6 text-center lg:text-left animate-fade-in z-10">
             <div className="inline-flex items-center gap-2 rounded-full border border-cyan-accent/30 bg-cyan-accent/5 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.3em] text-cyan-accent shadow-sm">
-              <span className="h-2 w-2 rounded-full bg-cyan-accent animate-ping"></span>
+              <Image src="/sri-lanka-flag.png" alt="Sri Lankan national flag" width={28} height={14} className="shrink-0 rounded-[2px]" unoptimized />
               {settings.Introduction.Tagline}
             </div>
 
@@ -971,8 +976,9 @@ export default function Home() {
             <h3 className="text-3xl font-extrabold tracking-tight text-white uppercase md:text-4xl">
               Career Achievements
             </h3>
-            <p className="mx-auto mt-2 max-w-xl text-xs text-slate-400 uppercase tracking-widest">
-              Proven results across international circuits and national representations.
+            <p className="mx-auto mt-2 flex max-w-xl items-center justify-center gap-2 text-xs text-slate-400 uppercase tracking-widest">
+              <Image src="/sri-lanka-flag.png" alt="Sri Lanka" width={24} height={12} className="shrink-0 rounded-[2px]" unoptimized />
+              <span>Proven results across international circuits and national representations.</span>
             </p>
           </div>
 
