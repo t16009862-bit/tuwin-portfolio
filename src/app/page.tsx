@@ -293,7 +293,7 @@ export default function Home() {
             content-visibility: auto;
             contain-intrinsic-block-size: auto 900px;
           }
-          main *:not(.sponsor-marquee),
+          main *:not(.sponsor-marquee):not(.hero-tagline-pulse),
           .site-header * {
             animation: none !important;
             transition-duration: 0s !important;
@@ -412,6 +412,7 @@ export default function Home() {
 
           <div className="order-2 lg:order-1 flex-1 space-y-6 text-center lg:text-left animate-fade-in z-10">
             <div className="inline-flex items-center gap-2 rounded-full border border-cyan-accent/30 bg-cyan-accent/5 px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.3em] text-cyan-accent shadow-sm">
+              <span aria-hidden="true" className="hero-tagline-pulse h-2 w-2 shrink-0 animate-ping rounded-full bg-cyan-accent motion-reduce:animate-none" />
               {settings.Introduction.Tagline}
             </div>
 

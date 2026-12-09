@@ -376,7 +376,7 @@ body {
   }
 
   /* Mobile gets a deliberately still presentation so touch scrolling stays fluid. */
-  main *:not(.sponsor-marquee),
+  main *:not(.sponsor-marquee):not(.hero-tagline-pulse),
   .site-header * {
     animation: none !important;
     transition-duration: 0s !important;
