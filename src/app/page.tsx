@@ -11,7 +11,7 @@ import RollingNumber from './components/RollingNumber';
 import ArticleComments from './components/ArticleComments';
 import { articleCommentKey, START_SATELLITE_ARTICLE } from '@/lib/article-comments';
 
-const FLAG_FOLD_COUNT = 24;
+import WavingFlag from './components/WavingFlag';
 
 type BiographyHighlight = { title: string; heading: string; description: string };
 type Testimonial = {
@@ -305,23 +305,7 @@ export default function Home() {
       {/* Background aurora gradients */}
       <div className="aurora-bg"></div>
 
-      <div className="homepage-flag-background" aria-hidden="true">
-        <div className="homepage-flag-cloth">
-          {Array.from({ length: FLAG_FOLD_COUNT }, (_, index) => (
-            <span
-              key={index}
-              className="homepage-flag-fold"
-              style={{
-                '--flag-slice-size': `${100 / FLAG_FOLD_COUNT}%`,
-                '--flag-image-size': `${FLAG_FOLD_COUNT * 100}%`,
-                '--flag-image-position': `${(index / (FLAG_FOLD_COUNT - 1)) * 100}%`,
-                '--flag-wave-delay': `${-index * 0.16}s`,
-                '--flag-wave-height': `${4 + index * 0.55}px`,
-              } as React.CSSProperties}
-            />
-          ))}
-        </div>
-      </div>
+      <WavingFlag />
 
       {/* Subtle overlay grid */}
       <div className="absolute inset-0 grid-overlay opacity-[0.15] pointer-events-none z-0"></div>

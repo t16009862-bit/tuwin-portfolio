@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 
 const pdfPath = '/colombo-junior-squash-championship-2026-appreciation.pdf';
@@ -26,15 +27,15 @@ export default function OfficialLetterPage() {
           </a>
         </div>
         <div className="overflow-hidden rounded-xl border border-white/15 bg-white">
-          <iframe
-            src={pdfPath + '#toolbar=1&view=FitH'}
-            title="Original Sri Lanka Squash letter of appreciation"
-            className="block h-[75vh] min-h-[500px] w-full"
+          <Image
+            src="/sri-lanka-squash-appreciation-scan.jpg"
+            width={1105}
+            height={1445}
+            alt="Signed Sri Lanka Squash letter of appreciation for the Colombo Junior Squash Championship 2026"
+            className="block h-auto w-full"
+            unoptimized
           />
         </div>
-        <p className="mt-4 text-sm text-slate-300">
-          If your browser displays a blank PDF preview, use <a href={pdfPath} download="Sri-Lanka-Squash-Official-Letter-of-Appreciation.pdf" className="font-semibold text-cyan-accent underline">Download original letter</a> above. The downloaded document is unchanged.
-        </p>
       </div>
     </main>
   );

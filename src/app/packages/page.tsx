@@ -246,7 +246,7 @@ export default function Packages() {
             ))}
           </div>
           <p className="mt-5 text-sm text-slate-300">Tuwin helped bring Winged Falcon on board as the official racket sponsor of the 2026 Colombo Junior Squash Championship.</p>
-          <a href="/colombo-junior-squash-championship-2026-appreciation.pdf" className="mt-2 inline-block text-sm font-bold text-cyan-accent underline">Read the Sri Lanka Squash recognition letter</a>
+          <a href="/official-letter" className="mt-2 inline-block text-sm font-bold text-cyan-accent underline">Read the Sri Lanka Squash recognition letter</a>
         </section>
 
         <h2 className="text-2xl font-extrabold text-white">Sponsorship packages</h2>
