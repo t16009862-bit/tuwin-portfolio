@@ -226,7 +226,7 @@ export default function MediaPress() {
         {/* Title Header */}
         <div className="text-center md:text-left py-6 relative z-10">
           <p className="text-xs font-bold uppercase tracking-[0.3em] text-cyan-accent mb-2">Media &amp; Press Coverage</p>
-          <h1 className="text-4xl md:text-6xl font-black tracking-tight text-white uppercase leading-none">
+          <h1 className="text-[clamp(1.75rem,8vw,2.25rem)] md:text-6xl font-black tracking-tight text-white uppercase leading-tight [overflow-wrap:normal]">
             MEDIA &amp; <span className="text-gradient-cyan-solid">PRESS</span>
           </h1>
           <div className="mt-4 h-[3px] w-24 bg-[#00E5FF] rounded-full"></div>
@@ -291,12 +291,12 @@ export default function MediaPress() {
 
         {/* Sticky Filter Bar */}
         <div className="sticky top-[69px] z-40 bg-[#06070a]/85 backdrop-blur-md py-4 border-b border-white/5 flex items-center justify-between">
-          <div className="flex overflow-x-auto gap-2 py-1 no-scrollbar scroll-smooth">
+          <div className="flex min-w-0 flex-1 overflow-x-auto gap-2 py-1 no-scrollbar scroll-smooth">
             {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
-                className={`rounded-full px-5 py-2 text-[10px] font-bold uppercase tracking-wider transition-all duration-300 cursor-pointer ${activeCategory === cat
+                className={`shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-[10px] font-bold uppercase tracking-wide sm:px-5 sm:tracking-wider transition-all duration-300 cursor-pointer ${activeCategory === cat
                   ? 'bg-[#00E5FF] text-black shadow-md shadow-[#00E5FF]/20'
                   : 'border border-white/10 hover:border-white/30 text-slate-400 hover:text-white'
                   }`}
@@ -305,7 +305,7 @@ export default function MediaPress() {
               </button>
             ))}
           </div>
-          <span className="hidden sm:inline-block text-[10px] uppercase font-bold tracking-widest text-slate-500">
+          <span className="ml-3 hidden shrink-0 sm:inline-block text-[10px] uppercase font-bold tracking-widest text-slate-500">
             Showing {filteredItems.length} Items
           </span>
         </div>
@@ -361,7 +361,7 @@ export default function MediaPress() {
                             )}
                           </div>
                         </div>
-                        <h3 className="text-lg font-bold text-white leading-snug group-hover:text-cyan-accent transition-colors uppercase font-sans pt-1">
+                        <h3 className="min-w-0 text-base sm:text-lg font-bold text-white leading-snug [overflow-wrap:break-word] group-hover:text-cyan-accent transition-colors uppercase font-sans pt-1">
                           {item.title}
                         </h3>
                         <p className="text-xs text-slate-400 leading-relaxed font-sans line-clamp-4">
@@ -402,7 +402,7 @@ export default function MediaPress() {
                         <span>{item.source}</span>
                         <span>{item.date}</span>
                       </div>
-                      <h3 className="text-lg font-bold text-white leading-snug group-hover:text-orange-accent transition-colors uppercase font-sans">
+                      <h3 className="min-w-0 text-base sm:text-lg font-bold text-white leading-snug [overflow-wrap:break-word] group-hover:text-orange-accent transition-colors uppercase font-sans">
                         {item.title}
                       </h3>
                       <p className="text-xs text-slate-300 italic leading-relaxed pl-3 border-l-2 border-orange-accent/40 font-sans">
@@ -439,7 +439,7 @@ export default function MediaPress() {
                         <div className="rounded-full bg-white/5 p-2 flex-shrink-0 group-hover:bg-[#00E5FF]/10 transition-colors duration-300">
                           {profileIcon}
                         </div>
-                        <h3 className="text-lg font-bold text-white leading-snug group-hover:text-cyan-accent transition-colors uppercase font-sans">
+                        <h3 className="min-w-0 text-base sm:text-lg font-bold text-white leading-snug [overflow-wrap:break-word] group-hover:text-cyan-accent transition-colors uppercase font-sans">
                           {item.title}
                         </h3>
                       </div>
@@ -468,7 +468,7 @@ export default function MediaPress() {
                     <span className="inline-block rounded-full bg-orange-accent/10 text-orange-accent px-3 py-0.5 text-[9px] font-extrabold uppercase tracking-widest">
                       {item.category}
                     </span>
-                    <h3 className="text-lg font-bold text-white leading-snug group-hover:text-orange-accent transition-colors uppercase font-sans">
+                    <h3 className="min-w-0 text-base sm:text-lg font-bold text-white leading-snug [overflow-wrap:break-word] group-hover:text-orange-accent transition-colors uppercase font-sans">
                       {item.title}
                     </h3>
                     <p className="text-xs text-slate-400 leading-relaxed font-sans">
