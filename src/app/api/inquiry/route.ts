@@ -1,10 +1,13 @@
 import { head, put } from '@vercel/blob';
 import { createHmac } from 'node:crypto';
+import nodemailer from 'nodemailer';
+
+const INBOX = 'tuwinosanda@gmail.com';
 
 export const dynamic = 'force-dynamic';
 
 export function GET() {
-  return Response.json({ ready: Boolean(process.env.BLOB_READ_WRITE_TOKEN), delivery: 'private-inbox' });
+  return Response.json({ ready: Boolean(process.env.BLOB_READ_WRITE_TOKEN), delivery: process.env.GMAIL_APP_PASSWORD ? 'gmail' : 'private-inbox' });
 }
 
 export async function POST(request: Request) {
@@ -34,6 +37,7 @@ export async function POST(request: Request) {
     .update(JSON.stringify([name, email, message, source, Math.floor(now.getTime() / 60000)]))
     .digest('hex').slice(0, 32);
   const pathname = `inquiries/${now.toISOString().slice(0, 10)}/${receipt}.json`;
+  let isNew = true;
   try {
     await put(pathname, JSON.stringify({ name, email, message, source, receivedAt: now.toISOString() }), {
       access: 'private', addRandomSuffix: false, allowOverwrite: false, contentType: 'application/json',
@@ -41,6 +45,32 @@ export async function POST(request: Request) {
   } catch {
     if (!await head(pathname).catch(() => null)) {
       return Response.json({ error: 'The inquiry could not be saved.' }, { status: 503 });
+    }
+    isNew = false;
+  }
+
+  const appPassword = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, '');
+  if (isNew && appPassword) {
+    try {
+      const smtp = nodemailer.createTransport({
+        host: 'smtp.gmail.com',
+        port: 465,
+        secure: true,
+        auth: { user: INBOX, pass: appPassword },
+        connectionTimeout: 5000,
+        greetingTimeout: 5000,
+        socketTimeout: 8000,
+      });
+      await smtp.sendMail({
+        from: { name: 'Tuwin Herath Website', address: INBOX },
+        to: INBOX,
+        replyTo: email,
+        subject: source === 'sponsorship' ? 'New sponsorship inquiry' : 'New website inquiry',
+        text: `Name: ${name}\nEmail: ${email}\nReceived: ${now.toISOString()}\n\n${message}`,
+      });
+      return Response.json({ success: true, delivery: 'gmail' }, { status: 201 });
+    } catch {
+      console.error('Inquiry saved but Gmail delivery failed', { receipt });
     }
   }
   return Response.json({ success: true, delivery: 'private-inbox' }, { status: 201 });
