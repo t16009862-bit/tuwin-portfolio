@@ -105,6 +105,7 @@ export default function Home() {
   });
   const [settings,setSettings] = useState(defaults);
   const [isPageLoading, setIsPageLoading] = useState(true);
+  const [introStarted, setIntroStarted] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -139,6 +140,7 @@ export default function Home() {
   useEffect(() => {
     let cancelled = false;
     const startedAt = performance.now();
+    setIntroStarted(true);
     const minimumIntroTime = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2100;
     const controller = new AbortController();
     const introDeadline = window.setTimeout(() => controller.abort(), 15000);
@@ -257,8 +259,10 @@ export default function Home() {
         role="status"
         aria-label="Opening Tuwin Herath’s website"
         aria-hidden={!isPageLoading}
+        data-started={introStarted}
       >
         <div className="homepage-intro-wordmark" aria-hidden="true">
+          <span className="homepage-intro-ball" />
           <span className="homepage-intro-name">TUWIN</span>{' '}
           <span className="homepage-intro-name text-cyan-accent">HERATH</span>
         </div>
