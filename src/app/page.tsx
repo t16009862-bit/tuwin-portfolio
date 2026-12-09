@@ -426,7 +426,7 @@ export default function Home() {
               {settings.Introduction.Role} <span className="text-white">•</span> {settings.Introduction.Tour}
             </h2>
 
-            <p className="mx-auto lg:mx-0 max-w-lg text-justify text-base text-white/90 leading-relaxed md:text-lg">
+            <p className="mx-auto lg:mx-0 max-w-lg text-center sm:text-justify text-base text-white/90 leading-relaxed md:text-lg">
               {bio.description}
             </p>
 
