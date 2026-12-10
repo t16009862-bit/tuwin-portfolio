@@ -41,17 +41,25 @@ export async function GET() {
       }))
       .filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(row.date) && row.date <= today)
       .sort((a, b) => b.date.localeCompare(a.date));
-    const spotlight = schedule.flatMap((entry) => {
-      const sponsor = sponsors.find((item) => item.name.toLowerCase() === entry.name.toLowerCase());
-      if (!sponsor) return [];
+    const eligibleSponsors = new Map(sponsors.filter((partner) => partner.name).map((partner) => [partner.name.toLowerCase(), partner]));
+    const spotlightRotation: { name: string; logo: string; caption: string; website: string }[] = [];
+    for (const entry of schedule) {
+      const key = entry.name.toLowerCase();
+      const sponsor = eligibleSponsors.get(key);
+      if (!sponsor) continue;
       try {
         const website = new URL(entry.website);
-        if (website.protocol !== 'https:' || website.username || website.password) return [];
-        return [{ name: sponsor.name, logo: sponsor.imageUrl, caption: entry.caption || sponsor.description, website: website.href }];
+        if (website.protocol !== 'https:' || website.username || website.password) continue;
+        spotlightRotation.push({ name: sponsor.name, logo: sponsor.imageUrl, caption: entry.caption || sponsor.description, website: website.href });
+        eligibleSponsors.delete(key);
       } catch {
-        return [];
+        // An invalid schedule link does not exclude an active sponsor.
       }
-    })[0] ?? null;
+    }
+    const spotlight = spotlightRotation[0] ?? null;
+    for (const sponsor of eligibleSponsors.values()) {
+      spotlightRotation.push({ name: sponsor.name, logo: sponsor.imageUrl, caption: sponsor.description, website: '' });
+    }
 
     const bioRow = getSheetRows<Record<string, unknown>>(workbook, 'Bio')[0] ?? {};
     const birthday = text(bioRow.Birthday);
@@ -98,6 +106,7 @@ export async function GET() {
       },
       sponsors,
       spotlight,
+      spotlightRotation,
       rankings: getSheetRows<Record<string, unknown>>(workbook, 'Rankings')
         .map((row) => ({ date: text(row.date), ranking: Number(row.ranking) }))
         .filter((item) => item.date && Number.isFinite(item.ranking))

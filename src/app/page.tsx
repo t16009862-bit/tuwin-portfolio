@@ -66,7 +66,11 @@ export default function Home() {
   });
   const [recentUpdates, setRecentUpdates] = useState<LatestNewsItem[]>([]);
   const [recentUpdatesLoaded, setRecentUpdatesLoaded] = useState(false);
-  const [spotlight, setSpotlight] = useState<Spotlight | null>(null);
+  const [spotlightRotation, setSpotlightRotation] = useState<Spotlight[]>([]);
+  const [spotlightIndex, setSpotlightIndex] = useState(0);
+  const [spotlightPaused, setSpotlightPaused] = useState(false);
+  const [spotlightFocused, setSpotlightFocused] = useState(false);
+  const spotlight = spotlightRotation[spotlightIndex];
   const [sponsors, setSponsors] = useState<{ name: string; imageUrl: string; status: string; description: string }[]>([]);
   const [rankings, setRankings] = useState<{ date: string; ranking: number }[]>([]);
   const [tournaments, setTournaments] = useState<{
@@ -157,7 +161,7 @@ export default function Home() {
       .then((data: {
         bio?: Partial<typeof bio>;
         sponsors?: typeof sponsors;
-        spotlight?: Spotlight | null;
+        spotlightRotation?: Spotlight[];
         rankings?: typeof rankings;
         tournaments?: typeof tournaments;
         additionalTopFiveFinishes?: typeof additionalTopFiveFinishes;
@@ -180,7 +184,7 @@ export default function Home() {
           profileImage: data.bio?.profileImage || prev.profileImage,
         }));
         setSponsors(data.sponsors ?? []);
-        setSpotlight(data.spotlight ?? null);
+        setSpotlightRotation(data.spotlightRotation ?? []);
         setRankings(data.rankings ?? []);
         setTournaments(data.tournaments ?? []);
         setAdditionalTopFiveFinishes(data.additionalTopFiveFinishes ?? []);
@@ -218,6 +222,16 @@ export default function Home() {
       window.clearTimeout(introFinish);
     };
   }, []);
+
+  useEffect(() => {
+    if (spotlightRotation.length < 2 || spotlightPaused || spotlightFocused) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        setSpotlightIndex((index) => (index + 1) % spotlightRotation.length);
+      }
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [spotlightRotation.length, spotlightPaused, spotlightFocused]);
 
   const [bioFirstName, ...bioLastNameParts] = bio.name.trim().split(' ');
   const bioLastName = bioLastNameParts.join(' ');
@@ -501,18 +515,30 @@ export default function Home() {
           <section id="partner-spotlight" aria-labelledby="partner-spotlight-title" className="relative z-10 border-b border-white/5 py-10 sm:py-14">
             <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
               <h2 id="partner-spotlight-title" className="text-2xl font-extrabold uppercase tracking-tight text-white sm:text-3xl">Partner Spotlight</h2>
-              <Link href="/sponsors" className="text-sm font-bold text-cyan-accent hover:text-white">Meet all my partners <span aria-hidden="true">→</span></Link>
+              <div className="flex flex-wrap items-center gap-4">
+                {spotlightRotation.length > 1 && (
+                  <button type="button" onClick={() => setSpotlightPaused((paused) => !paused)} className="rounded-full border border-white/20 px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white">
+                    {spotlightPaused ? 'Resume rotation' : 'Pause rotation'}
+                  </button>
+                )}
+                <Link href="/sponsors" className="text-sm font-bold text-cyan-accent hover:text-white">Meet all my partners <span aria-hidden="true">→</span></Link>
+              </div>
             </div>
-            <article className="overflow-hidden rounded-3xl border border-cyan-accent/30 bg-gradient-to-br from-[#122935] via-[#0c1721] to-[#0a1018] shadow-xl shadow-black/25">
+            <article
+              onFocus={() => setSpotlightFocused(true)}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setSpotlightFocused(false);
+              }}
+              className="overflow-hidden rounded-3xl border border-cyan-accent/30 bg-gradient-to-br from-[#122935] via-[#0c1721] to-[#0a1018] shadow-xl shadow-black/25">
               <div className="grid items-center gap-2 px-6 py-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6 md:px-10 md:py-9">
-                <a href={spotlight.website} target="_blank" rel="noopener noreferrer" aria-label={`Visit ${spotlight.name} website`} className="mx-auto flex h-36 w-full max-w-72 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-cyan-accent md:h-48">
+                <a href={spotlight.website || "/sponsors"} target={spotlight.website ? "_blank" : undefined} rel={spotlight.website ? "noopener noreferrer" : undefined} aria-label={spotlight.website ? `Visit ${spotlight.name} website` : `View partners including ${spotlight.name}`} className="mx-auto flex h-36 w-full max-w-72 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-cyan-accent md:h-48">
                   <Image src={spotlight.logo} alt="" width={288} height={192} unoptimized className="h-full w-full object-contain drop-shadow-[0_6px_16px_rgba(0,0,0,0.5)]" />
                 </a>
                 <div className="min-w-0 pb-2 text-center md:py-0 md:text-left">
                   <h3 className="text-balance text-3xl font-black leading-tight text-white sm:text-4xl">{spotlight.name}</h3>
                   {spotlight.caption && <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-slate-200 md:mx-0">{spotlight.caption}</p>}
-                  <a href={spotlight.website} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex items-center rounded-full bg-cyan-accent px-5 py-2.5 text-sm font-bold text-black hover:bg-white">
-                    Visit Partner Website <span aria-hidden="true" className="ml-2">↗</span>
+                  <a href={spotlight.website || "/sponsors"} target={spotlight.website ? "_blank" : undefined} rel={spotlight.website ? "noopener noreferrer" : undefined} className="mt-5 inline-flex items-center rounded-full bg-cyan-accent px-5 py-2.5 text-sm font-bold text-black hover:bg-white">
+                    {spotlight.website ? "Visit Partner Website" : "View Partners"} <span aria-hidden="true" className="ml-2">{spotlight.website ? "↗" : "→"}</span>
                   </a>
                 </div>
               </div>
