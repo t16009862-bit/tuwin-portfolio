@@ -499,9 +499,9 @@ export default function Home() {
 
         {spotlight && (
           <section aria-labelledby="partner-spotlight" className="py-8 sm:py-10">
-            <div className="grid gap-5 rounded-3xl border border-cyan-accent/25 bg-[#0b121b] p-5 sm:grid-cols-[9rem_1fr_auto] sm:items-center sm:gap-7 sm:p-7">
-              <div className="flex h-24 w-36 items-center justify-center rounded-xl bg-white p-3">
-                <Image src={spotlight.logo} alt="" width={120} height={72} unoptimized className="h-full w-full object-contain" />
+            <div className="grid gap-5 rounded-3xl border border-cyan-accent/25 bg-[#0b121b] p-5 md:grid-cols-[14rem_1fr_auto] sm:items-center sm:gap-7 sm:p-7">
+              <div className="flex h-28 w-56 max-w-full items-center justify-center sm:h-32">
+                <Image src={spotlight.logo} alt="" width={224} height={128} unoptimized className="h-full w-full object-contain drop-shadow-[0_5px_12px_rgba(0,0,0,0.45)]" />
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-accent">Partner Spotlight</p>
