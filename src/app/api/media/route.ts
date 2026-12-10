@@ -22,6 +22,19 @@ function normalizeArticleDate(value: unknown): { label: string; iso: string } {
   };
 }
 
+function normalizeMediaUrl(value: unknown) {
+  const url = String(value ?? '').trim();
+  try {
+    const parsed = new URL(url.startsWith('//') ? `https:${url}` : url);
+    if (['http:', 'https:'].includes(parsed.protocol) && parsed.hostname === 'tuwin-portfolio.vercel.app') {
+      return `https://tuwinh.com${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+  } catch {
+    // Relative links already resolve on the current site.
+  }
+  return url;
+}
+
 export async function GET() {
   let workbook;
   try {
@@ -44,8 +57,8 @@ export async function GET() {
         title: String(row.title ?? '').trim(),
         description: String(row.description ?? '').trim(),
         linkText: String(row.link_text ?? '').trim(),
-        url: String(row.url ?? '').trim(),
-        imageUrl: String(row.image_url ?? '').trim(),
+        url: normalizeMediaUrl(row.url),
+        imageUrl: normalizeMediaUrl(row.image_url),
         pageUrl: String(row.article_slug ?? '').trim() ? `/media/newspaper/${encodeURIComponent(String(row.article_slug).trim())}` : '',
       };
     })
