@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import SponsorLogo from './SponsorLogo';
 
 type Sponsor = {
   name: string;
@@ -31,7 +31,7 @@ export default function SponsorMarquee({
                 className={`flex shrink-0 items-center justify-center ${logoSize}${duplicate ? ' sponsor-marquee-copy' : ''}`}
                 aria-hidden={duplicate || undefined}
               >
-                <Image
+                <SponsorLogo
                   src={sponsor.imageUrl}
                   alt={duplicate ? '' : sponsor.name}
                   width={large ? 160 : 144}

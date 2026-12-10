@@ -4,6 +4,7 @@ import defaults from "./sections.json";
 import CoveragePhoto from '@/app/components/CoveragePhoto';
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
+import SponsorLogo from './components/SponsorLogo';
 import SponsorMarquee from './components/SponsorMarquee';
 import Link from 'next/link';
 import RankingChart from './components/RankingChart';
@@ -532,7 +533,7 @@ export default function Home() {
               className="overflow-hidden rounded-3xl border border-cyan-accent/30 bg-gradient-to-br from-[#122935] via-[#0c1721] to-[#0a1018] shadow-xl shadow-black/25">
               <div className="grid items-center gap-2 px-6 py-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6 md:px-10 md:py-9">
                 <a href={spotlight.website || "/sponsors"} target={spotlight.website ? "_blank" : undefined} rel={spotlight.website ? "noopener noreferrer" : undefined} aria-label={spotlight.website ? `Visit ${spotlight.name} website` : `View partners including ${spotlight.name}`} className="mx-auto flex h-36 w-full max-w-72 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-cyan-accent md:h-48">
-                  <Image src={spotlight.logo} alt="" width={288} height={192} unoptimized className="h-full w-full object-contain drop-shadow-[0_6px_16px_rgba(0,0,0,0.5)]" />
+                  <SponsorLogo src={spotlight.logo} alt="" width={288} height={192} unoptimized className="h-full w-full object-contain drop-shadow-[0_6px_16px_rgba(0,0,0,0.5)]" />
                 </a>
                 <div className="min-w-0 pb-2 text-center md:py-0 md:text-left">
                   <h3 className="text-balance text-3xl font-black leading-tight text-white sm:text-4xl">{spotlight.name}</h3>
@@ -548,7 +549,7 @@ export default function Home() {
                   <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {sponsors.filter((sponsor) => sponsor.name && sponsor.name !== spotlight.name).map((sponsor) => (
                       <li key={sponsor.name} className="flex min-w-0 items-center gap-3">
-                        <Image src={sponsor.imageUrl} alt="" width={48} height={40} unoptimized className="h-10 w-12 shrink-0 object-contain" />
+                        <SponsorLogo src={sponsor.imageUrl} alt="" width={48} height={40} unoptimized className="h-10 w-12 shrink-0 object-contain" />
                         <span className="text-sm font-semibold text-slate-200">{sponsor.name}</span>
                       </li>
                     ))}

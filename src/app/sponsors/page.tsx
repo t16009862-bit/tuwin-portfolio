@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import SponsorLogo from '../components/SponsorLogo';
 import SponsorMarquee from '../components/SponsorMarquee';
 
 interface Sponsor {
@@ -201,7 +201,7 @@ export default function Sponsors() {
                     className="glass-card-layered p-6 flex items-start gap-4 relative overflow-hidden"
                   >
                     <div className="flex-shrink-0 relative h-14 w-14 rounded-xl overflow-hidden shadow-md">
-                      <Image
+                      <SponsorLogo
                         src={sponsor.imageUrl}
                         alt={sponsor.name}
                         fill
