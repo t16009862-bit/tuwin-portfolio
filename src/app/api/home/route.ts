@@ -26,6 +26,33 @@ export async function GET() {
     // Read it once, then return one stable homepage payload.
     const workbook = await fetchWorkbook();
 
+    const sponsors = getSheetRows<Record<string, unknown>>(workbook, 'Sponsors')
+        .map((row) => ({
+          name: text(row.Name),
+          imageUrl: text(row.Image_Url),
+          status: text(row.Status).toLowerCase(),
+          description: text(row.Description),
+        }))
+        .filter((item) => item.imageUrl && item.status === 'current');
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Colombo' }).format(new Date());
+    const schedule = getSheetRows(workbook, 'Partner Spotlight')
+      .map((row) => ({
+        date: text(row.Date), name: text(row.Partner), caption: text(row.Caption), website: text(row.Website),
+      }))
+      .filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(row.date) && row.date <= today)
+      .sort((a, b) => b.date.localeCompare(a.date));
+    const spotlight = schedule.flatMap((entry) => {
+      const sponsor = sponsors.find((item) => item.name.toLowerCase() === entry.name.toLowerCase());
+      if (!sponsor) return [];
+      try {
+        const website = new URL(entry.website);
+        if (website.protocol !== 'https:' || website.username || website.password) return [];
+        return [{ name: sponsor.name, logo: sponsor.imageUrl, caption: entry.caption || sponsor.description, website: website.href }];
+      } catch {
+        return [];
+      }
+    })[0] ?? null;
+
     const bioRow = getSheetRows<Record<string, unknown>>(workbook, 'Bio')[0] ?? {};
     const birthday = text(bioRow.Birthday);
 
@@ -69,14 +96,8 @@ export async function GET() {
         description: text(bioRow.Description),
         profileImage: text(bioRow['Profile Image']),
       },
-      sponsors: getSheetRows<Record<string, unknown>>(workbook, 'Sponsors')
-        .map((row) => ({
-          name: text(row.Name),
-          imageUrl: text(row.Image_Url),
-          status: text(row.Status).toLowerCase(),
-          description: text(row.Description),
-        }))
-        .filter((item) => item.imageUrl && item.status === 'current'),
+      sponsors,
+      spotlight,
       rankings: getSheetRows<Record<string, unknown>>(workbook, 'Rankings')
         .map((row) => ({ date: text(row.date), ranking: Number(row.ranking) }))
         .filter((item) => item.date && Number.isFinite(item.ranking))

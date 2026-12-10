@@ -13,6 +13,8 @@ import { articleCommentKey, START_SATELLITE_ARTICLE } from '@/lib/article-commen
 
 import WavingFlag from './components/WavingFlag';
 
+type Spotlight = { name: string; logo: string; caption: string; website: string };
+
 type BiographyHighlight = { title: string; heading: string; description: string };
 type Testimonial = {
   name: string;
@@ -64,6 +66,7 @@ export default function Home() {
   });
   const [recentUpdates, setRecentUpdates] = useState<LatestNewsItem[]>([]);
   const [recentUpdatesLoaded, setRecentUpdatesLoaded] = useState(false);
+  const [spotlight, setSpotlight] = useState<Spotlight | null>(null);
   const [sponsors, setSponsors] = useState<{ name: string; imageUrl: string; status: string; description: string }[]>([]);
   const [rankings, setRankings] = useState<{ date: string; ranking: number }[]>([]);
   const [tournaments, setTournaments] = useState<{
@@ -154,6 +157,7 @@ export default function Home() {
       .then((data: {
         bio?: Partial<typeof bio>;
         sponsors?: typeof sponsors;
+        spotlight?: Spotlight | null;
         rankings?: typeof rankings;
         tournaments?: typeof tournaments;
         additionalTopFiveFinishes?: typeof additionalTopFiveFinishes;
@@ -176,6 +180,7 @@ export default function Home() {
           profileImage: data.bio?.profileImage || prev.profileImage,
         }));
         setSponsors(data.sponsors ?? []);
+        setSpotlight(data.spotlight ?? null);
         setRankings(data.rankings ?? []);
         setTournaments(data.tournaments ?? []);
         setAdditionalTopFiveFinishes(data.additionalTopFiveFinishes ?? []);
@@ -491,6 +496,24 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        {spotlight && (
+          <section aria-labelledby="partner-spotlight" className="py-8 sm:py-10">
+            <div className="grid gap-5 rounded-3xl border border-cyan-accent/25 bg-[#0b121b] p-5 sm:grid-cols-[9rem_1fr_auto] sm:items-center sm:gap-7 sm:p-7">
+              <div className="flex h-24 w-36 items-center justify-center rounded-xl bg-white p-3">
+                <Image src={spotlight.logo} alt="" width={120} height={72} unoptimized className="h-full w-full object-contain" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-accent">Partner Spotlight</p>
+                <h2 id="partner-spotlight" className="mt-1 text-2xl font-bold text-white">{spotlight.name}</h2>
+                {spotlight.caption && <p className="mt-2 text-sm leading-relaxed text-slate-300">{spotlight.caption}</p>}
+              </div>
+              <a href={spotlight.website} target="_blank" rel="noopener noreferrer" aria-label={`Visit ${spotlight.name} website`} className="inline-flex w-fit items-center rounded-full border border-cyan-accent/40 px-5 py-2.5 text-sm font-bold text-cyan-accent hover:bg-cyan-accent hover:text-black">
+                Visit Partner <span aria-hidden="true" className="ml-2">↗</span>
+              </a>
+            </div>
+          </section>
+        )}
 
         {/* The two newest published news items appear here automatically; older stories stay in Media & Press. */}
         <section id="recent-updates" className="relative z-10 border-b border-white/5 py-12 sm:py-16">
