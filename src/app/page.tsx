@@ -230,7 +230,7 @@ export default function Home() {
       if (document.visibilityState === 'visible') {
         setSpotlightIndex((index) => (index + 1) % spotlightRotation.length);
       }
-    }, 15_000);
+    }, 5_000);
     return () => window.clearInterval(timer);
   }, [spotlightRotation.length, spotlightPaused, spotlightFocused]);
 
