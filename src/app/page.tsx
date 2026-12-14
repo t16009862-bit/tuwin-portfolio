@@ -225,6 +225,20 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    if (isPageLoading) return;
+    const hash = window.location.hash;
+    if (hash !== '#contact' && hash !== '#contact-form') return;
+
+    // The intro locks scrolling, so retry the contact anchor once it unlocks.
+    const frame = window.requestAnimationFrame(() => {
+      if (window.location.hash === hash) {
+        document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [isPageLoading]);
+
+  useEffect(() => {
     if (spotlightRotation.length < 2 || spotlightPaused || spotlightFocused) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
