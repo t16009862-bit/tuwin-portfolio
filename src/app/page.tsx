@@ -297,6 +297,14 @@ export default function Home() {
       >
         <div className="homepage-intro-wordmark" aria-hidden="true">
           <span className="homepage-intro-ball" />
+          <Image
+            src="/th-monogram.svg"
+            alt=""
+            width={1279}
+            height={970}
+            loading="eager"
+            className="pointer-events-none absolute bottom-full left-1/2 z-[1] mb-5 h-auto w-[clamp(3rem,10vw,6rem)] -translate-x-1/2 sm:mb-7"
+          />
           <span className="homepage-intro-name">TUWIN</span>{' '}
           <span className="homepage-intro-name text-cyan-accent">HERATH</span>
         </div>
@@ -355,12 +363,13 @@ export default function Home() {
       {/* Header & Navigation */}
       <header className="site-header animate-slide-down sticky top-0 z-50 border-b border-white/5 bg-[#06070a]/80 backdrop-blur-md transition-all duration-300">
         <div className="mx-auto w-full max-w-6xl px-6 flex items-center justify-between py-4">
-          <a href="#home" className="text-xl font-bold uppercase tracking-widest text-white hover:text-cyan-accent transition-colors">
-            {bioFirstName} <span className="text-cyan-accent text-gradient-cyan-solid font-extrabold">{bioLastName}</span>
+          <a href="#home" className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-bold uppercase tracking-widest text-white transition-colors hover:text-cyan-accent sm:gap-3 sm:text-xl">
+            <Image src="/th-monogram.svg" alt="" width={1279} height={970} className="h-auto w-7 shrink-0 sm:w-8" />
+            <span>{bioFirstName} <span className="text-cyan-accent text-gradient-cyan-solid font-extrabold">{bioLastName}</span></span>
           </a>
 
           {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-8 text-xs font-semibold uppercase tracking-[0.2em] text-slate-300 md:flex">
+          <nav className="hidden items-center gap-5 text-xs font-semibold uppercase tracking-[0.2em] text-slate-300 lg:flex xl:gap-8">
             {navLinks.map((link) => (
               <a
                 key={link.name}
@@ -374,7 +383,7 @@ export default function Home() {
           </nav>
 
           {/* CTA Header Buttons */}
-          <div className="hidden items-center gap-3 md:flex">
+          <div className="hidden items-center gap-3 lg:flex">
            
             <a
               href="#contact-form"
@@ -394,7 +403,7 @@ export default function Home() {
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-slate-200 hover:text-cyan-accent transition-colors md:hidden"
+            className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-slate-200 hover:text-cyan-accent transition-colors lg:hidden"
             aria-expanded={isMobileMenuOpen}
             aria-controls="homepage-mobile-navigation"
             aria-label="Toggle Navigation Menu"
@@ -407,7 +416,7 @@ export default function Home() {
         {/* Mobile Navigation Dropdown */}
         <div
           id="homepage-mobile-navigation"
-          className={`absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto md:hidden border-t border-white/5 bg-[#06070a] px-6 py-6 ${isMobileMenuOpen ? 'block opacity-100' : 'hidden opacity-0'
+          className={`absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto lg:hidden border-t border-white/5 bg-[#06070a] px-6 py-6 ${isMobileMenuOpen ? 'block opacity-100' : 'hidden opacity-0'
             }`}
         >
           <div className="flex flex-col gap-4 text-sm font-semibold uppercase tracking-[0.2em] text-slate-200">
