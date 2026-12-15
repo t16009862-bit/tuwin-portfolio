@@ -77,7 +77,7 @@ export default function Tournaments() {
     { name: 'Tournaments', href: '/tournaments' },
     { name: 'Media', href: '/media' },
     { name: 'Gallery', href: '/gallery' },
-    { name: 'Sponsors', href: '/sponsors' },
+    { name: 'Partners', href: '/sponsors' },
     { name: 'Contact', href: '/#contact' },
   ];
 

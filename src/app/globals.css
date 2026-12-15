@@ -101,6 +101,13 @@ body {
   scroll-margin-top: 6rem;
 }
 
+@media (min-width: 768px) and (max-width: 1023px) {
+  .homepage-main > section[id],
+  .homepage-main #contact-form {
+    scroll-margin-top: 8rem;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .homepage-intro {
     transition: opacity 270ms ease-out, visibility 0s linear 270ms;

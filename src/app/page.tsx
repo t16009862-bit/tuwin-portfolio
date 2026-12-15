@@ -364,14 +364,14 @@ export default function Home() {
 
       {/* Header & Navigation */}
       <header className="site-header animate-slide-down sticky top-0 z-50 border-b border-white/5 bg-[#06070a]/80 backdrop-blur-md transition-all duration-300">
-        <div className="mx-auto w-full max-w-7xl gap-4 px-6 flex items-center justify-between py-4">
-          <a href="#home" className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-bold uppercase tracking-widest text-white transition-colors hover:text-cyan-accent sm:gap-3 sm:text-xl">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-x-4 gap-y-1 px-6 py-4 md:flex-wrap lg:flex-nowrap">
+          <a href="#home" className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-bold uppercase tracking-widest text-white transition-colors hover:text-cyan-accent sm:gap-3 sm:text-xl lg:text-base xl:text-xl">
             <Image src="/th-monogram.svg" alt="" width={1279} height={970} className="h-auto w-7 shrink-0 sm:w-8" />
             <span>{bioFirstName} <span className="text-cyan-accent text-gradient-cyan-solid font-extrabold">{bioLastName}</span></span>
           </a>
 
           {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-5 text-xs font-semibold uppercase tracking-[0.14em] text-slate-300 xl:flex">
+          <nav className="hidden items-center gap-3 whitespace-nowrap text-xs font-semibold uppercase tracking-[0.08em] text-slate-300 md:order-last md:flex md:w-full md:justify-between md:border-t md:border-white/5 md:pt-1 lg:order-none lg:w-auto lg:justify-center lg:border-0 lg:pt-0 xl:gap-5 xl:tracking-[0.14em]">
             {navLinks.map((link) => (
               <a
                 key={link.name}
@@ -385,19 +385,19 @@ export default function Home() {
           </nav>
 
           {/* CTA Header Buttons */}
-          <div className="hidden items-center gap-3 xl:flex">
+          <div className="hidden shrink-0 items-center gap-2 whitespace-nowrap md:flex xl:gap-3">
            
             <a
               href="#contact-form"
-              className="rounded-full border border-cyan-accent/50 bg-cyan-accent/5 px-6 py-2 text-xs font-bold uppercase tracking-widest text-cyan-accent hover:bg-cyan-accent hover:text-black transition-all duration-300 shadow-sm hover:shadow-cyan-accent/20"
+              className="rounded-full border border-cyan-accent/50 bg-cyan-accent/5 px-3 py-2 text-xs font-bold uppercase tracking-wider text-cyan-accent hover:bg-cyan-accent hover:text-black transition-all duration-300 shadow-sm hover:shadow-cyan-accent/20 xl:px-6 xl:tracking-widest"
             >
               Get In Touch
             </a>
              <Link
               href="/sponsors"
-              className="rounded-full border border-white/10 bg-white/5 px-6 py-2 text-xs font-bold uppercase tracking-widest text-slate-200 hover:border-cyan-accent/50 hover:text-cyan-accent transition-all duration-300 shadow-sm"
+              className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-200 hover:border-cyan-accent/50 hover:text-cyan-accent transition-all duration-300 shadow-sm xl:px-6 xl:tracking-widest"
             >
-              Sponsors
+              Partners
             </Link>
           </div>
 
@@ -405,7 +405,7 @@ export default function Home() {
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-slate-200 hover:text-cyan-accent transition-colors xl:hidden"
+            className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-slate-200 hover:text-cyan-accent transition-colors md:hidden"
             aria-expanded={isMobileMenuOpen}
             aria-controls="homepage-mobile-navigation"
             aria-label="Toggle Navigation Menu"
@@ -418,7 +418,7 @@ export default function Home() {
         {/* Mobile Navigation Dropdown */}
         <div
           id="homepage-mobile-navigation"
-          className={`absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto xl:hidden border-t border-white/5 bg-[#06070a] px-6 py-6 ${isMobileMenuOpen ? 'block opacity-100' : 'hidden opacity-0'
+          className={`absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto md:hidden border-t border-white/5 bg-[#06070a] px-6 py-6 ${isMobileMenuOpen ? 'block opacity-100' : 'hidden opacity-0'
             }`}
         >
           <div className="flex flex-col gap-4 text-sm font-semibold uppercase tracking-[0.2em] text-slate-200">
@@ -437,7 +437,7 @@ export default function Home() {
               onClick={() => setIsMobileMenuOpen(false)}
               className="mt-4 inline-flex w-full items-center justify-center rounded-full border border-white/10 bg-white/5 px-5 py-3 text-xs font-bold uppercase tracking-widest text-slate-200 hover:border-cyan-accent/50 hover:text-cyan-accent transition-all"
             >
-              Sponsors
+              Partners
             </Link>
             <a
               href="#contact-form"
