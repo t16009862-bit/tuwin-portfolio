@@ -101,7 +101,7 @@ body {
   scroll-margin-top: 6rem;
 }
 
-@media (min-width: 768px) and (max-width: 1023px) {
+@media (768px <= width < 1280px) {
   .homepage-main > section[id],
   .homepage-main #contact-form {
     scroll-margin-top: 8rem;

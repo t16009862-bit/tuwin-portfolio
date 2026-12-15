@@ -364,14 +364,14 @@ export default function Home() {
 
       {/* Header & Navigation */}
       <header className="site-header animate-slide-down sticky top-0 z-50 border-b border-white/5 bg-[#06070a]/80 backdrop-blur-md transition-all duration-300">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-x-4 gap-y-1 px-6 py-4 md:flex-wrap lg:flex-nowrap">
-          <a href="#home" className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-bold uppercase tracking-widest text-white transition-colors hover:text-cyan-accent sm:gap-3 sm:text-xl lg:text-base xl:text-xl">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-x-4 gap-y-1 px-6 py-4 md:flex-wrap xl:flex-nowrap xl:px-4">
+          <a href="#home" className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-bold uppercase tracking-widest text-white transition-colors hover:text-cyan-accent sm:gap-3 sm:text-xl">
             <Image src="/th-monogram.svg" alt="" width={1279} height={970} className="h-auto w-7 shrink-0 sm:w-8" />
             <span>{bioFirstName} <span className="text-cyan-accent text-gradient-cyan-solid font-extrabold">{bioLastName}</span></span>
           </a>
 
           {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-3 whitespace-nowrap text-xs font-semibold uppercase tracking-[0.08em] text-slate-300 md:order-last md:flex md:w-full md:justify-between md:border-t md:border-white/5 md:pt-1 lg:order-none lg:w-auto lg:justify-center lg:border-0 lg:pt-0 xl:gap-5 xl:tracking-[0.14em]">
+          <nav className="hidden items-center justify-center gap-8 whitespace-nowrap text-xs font-semibold uppercase tracking-[0.2em] text-slate-300 md:order-last md:flex md:w-full md:border-t md:border-white/5 md:pt-1 xl:order-none xl:w-auto xl:border-0 xl:pt-0">
             {navLinks.map((link) => (
               <a
                 key={link.name}
@@ -385,17 +385,17 @@ export default function Home() {
           </nav>
 
           {/* CTA Header Buttons */}
-          <div className="hidden shrink-0 items-center gap-2 whitespace-nowrap md:flex xl:gap-3">
+          <div className="hidden shrink-0 items-center gap-3 whitespace-nowrap md:flex">
            
             <a
               href="#contact-form"
-              className="rounded-full border border-cyan-accent/50 bg-cyan-accent/5 px-3 py-2 text-xs font-bold uppercase tracking-wider text-cyan-accent hover:bg-cyan-accent hover:text-black transition-all duration-300 shadow-sm hover:shadow-cyan-accent/20 xl:px-6 xl:tracking-widest"
+              className="rounded-full border border-cyan-accent/50 bg-cyan-accent/5 px-6 py-2 text-xs font-bold uppercase tracking-widest xl:px-3 text-cyan-accent hover:bg-cyan-accent hover:text-black transition-all duration-300 shadow-sm hover:shadow-cyan-accent/20"
             >
               Get In Touch
             </a>
              <Link
               href="/sponsors"
-              className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-200 hover:border-cyan-accent/50 hover:text-cyan-accent transition-all duration-300 shadow-sm xl:px-6 xl:tracking-widest"
+              className="rounded-full border border-white/10 bg-white/5 px-6 py-2 text-xs font-bold uppercase tracking-widest xl:px-3 text-slate-200 hover:border-cyan-accent/50 hover:text-cyan-accent transition-all duration-300 shadow-sm"
             >
               Partners
             </Link>
