@@ -372,7 +372,7 @@ export default function Home() {
           </a>
 
           {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-1.5 whitespace-nowrap text-[10px] font-semibold uppercase text-slate-300 md:flex lg:gap-3 lg:text-xs lg:tracking-[0.12em] xl:gap-8 xl:tracking-[0.2em]">
+          <nav className="hidden min-w-0 flex-1 items-center justify-evenly gap-1.5 whitespace-nowrap text-[10px] font-semibold uppercase text-slate-300 md:flex lg:gap-3 lg:text-xs lg:tracking-[0.12em] xl:gap-4 xl:tracking-[0.2em]">
             {navLinks.map((link) => (
               <a
                 key={link.name}
