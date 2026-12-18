@@ -23,6 +23,8 @@ export async function GET() {
     'Finished Position'?: unknown;
     Status?: unknown;
     logo?: unknown;
+    'Draw Details'?: unknown;
+    'Draw URL'?: unknown;
   }>(workbook, SHEET_NAME);
 
   const tournaments = rows
@@ -35,6 +37,8 @@ export async function GET() {
       category: String(row['Tournament Category'] ?? '').trim(),
       finishedPosition: String(row['Finished Position'] ?? '').trim(),
       status: String(row.Status ?? '').trim(),
+      drawDetails: String(row['Draw Details'] ?? '').trim(),
+      drawUrl: String(row['Draw URL'] ?? '').trim(),
       logos: ['/tournament-psa.jpeg'],
     }))
     .filter((t) => t.name);
