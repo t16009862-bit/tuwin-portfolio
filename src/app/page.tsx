@@ -84,8 +84,8 @@ export default function Home() {
     category: string;
     status: string;
     logos: string[];
+    drawDetails?: string;
   }[]>([]);
-  const nationals = tournaments.find(({ name }) => name === 'Sri Lanka National Squash Championship 2026');
   const [additionalTopFiveFinishes, setAdditionalTopFiveFinishes] = useState<{ name: string; venue: string; date: string; position: number }[]>([]);
   const [coaches, setCoaches] = useState<{ name: string; profile: string[]; biography: string; imageUrl: string }[]>([]);
   const [expandedBios, setExpandedBios] = useState<Set<number>>(new Set());
@@ -436,7 +436,7 @@ export default function Home() {
 
       {/* Main Content */}
       <main className="homepage-main relative z-10 mx-auto w-full max-w-6xl px-6">
-        {nationals && <NationalsCountdown startDate={nationals.startDate} endDate={nationals.endDate} />}
+        <NationalsCountdown tournaments={tournaments} />
 
         {/* 1. Hero Section */}
         <section id="home" className="relative overflow-hidden flex min-h-[90vh] flex-col items-center justify-center pt-24 pb-16 lg:pt-28 lg:pb-24 lg:flex-row lg:justify-between gap-12 border-b border-white/5">
