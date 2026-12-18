@@ -14,6 +14,8 @@ interface Tournament {
   finishedPosition: string;
   status: string;
   logos: string[];
+  drawDetails?: string;
+  drawUrl?: string;
 }
 
 function formatTournamentDateRange(startDate: string, endDate: string): string {
@@ -267,6 +269,16 @@ export default function Tournaments() {
                       <p className="mt-1 text-xs text-slate-400">Won 3–1 (11–13, 11–4, 11–5, 11–6)</p>
                       <p className="mt-3 font-bold text-white">Semifinal vs Mithun Mahadu Darvada</p>
                       <p className="mt-1 text-xs text-slate-400">Lost 2–3 (11–3, 7–11, 9–11, 11–4, 10–12)</p>
+                    </div>
+                  )}
+
+                  {(t.drawDetails || t.drawUrl?.startsWith('https://')) && (
+                    <div className="border-t border-white/5 pt-3 text-sm text-slate-300">
+                      <p className="font-bold text-white">Main draw</p>
+                      {t.drawDetails && <p className="mt-1 whitespace-pre-line break-words text-xs leading-relaxed text-slate-300">{t.drawDetails}</p>}
+                      {t.drawUrl?.startsWith('https://') && (
+                        <a href={t.drawUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-semibold text-cyan-accent hover:underline">View official draw</a>
+                      )}
                     </div>
                   )}
 
