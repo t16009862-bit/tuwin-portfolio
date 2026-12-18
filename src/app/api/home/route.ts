@@ -120,6 +120,7 @@ export async function GET() {
           endDate: text(row['End Date']),
           category: text(row['Tournament Category']),
           status: text(row.Status),
+          drawDetails: text(row['Draw Details']),
           logos: ['/tournament-psa.jpeg'],
         }))
         .filter((item) => item.name && item.status.toLowerCase() === 'upcoming'),
