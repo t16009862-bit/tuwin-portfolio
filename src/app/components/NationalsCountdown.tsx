@@ -10,11 +10,29 @@ const sriLankaDate = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Colombo',
 });
 
-export default function NationalsCountdown({ startDate, endDate }: { startDate: string; endDate: string }) {
+type CountdownTournament = {
+  name: string;
+  startDate: string;
+  endDate: string;
+  status: string;
+  drawDetails?: string;
+};
+
+export function selectCountdownTournament(tournaments: CountdownTournament[], now: number) {
+  return tournaments
+    .filter(({ status }) => status.trim().toLowerCase() === 'upcoming')
+    .map((tournament) => {
+      const start = Date.parse(`${tournament.startDate}T00:00:00+05:30`);
+      const lastDay = Date.parse(`${tournament.endDate}T00:00:00+05:30`);
+      const expires = (Number.isFinite(lastDay) && lastDay >= start ? lastDay : start) + DAY_MS;
+      return { tournament, start, lastDay, expires };
+    })
+    .filter(({ start, expires }) => Number.isFinite(start) && now < expires)
+    .sort((a, b) => a.start - b.start)[0];
+}
+
+export default function NationalsCountdown({ tournaments }: { tournaments: CountdownTournament[] }) {
   const [now, setNow] = useState<number | null>(null);
-  const start = Date.parse(`${startDate}T00:00:00+05:30`);
-  const lastDay = Date.parse(`${endDate}T00:00:00+05:30`);
-  const expires = (Number.isFinite(lastDay) && lastDay >= start ? lastDay : start) + DAY_MS;
 
   useEffect(() => {
     const firstTick = window.setTimeout(() => setNow(Date.now()), 0);
@@ -25,9 +43,14 @@ export default function NationalsCountdown({ startDate, endDate }: { startDate: 
     };
   }, []);
 
-  if (!Number.isFinite(start) || (now !== null && now >= expires)) return null;
-
-  const minutesRemaining = now === null ? null : Math.max(0, Math.ceil((start - now) / 60_000));
+  if (now === null) return null;
+  const selected = selectCountdownTournament(tournaments, now);
+  if (!selected) return null;
+  const { tournament, start, lastDay, expires } = selected;
+  const { name, startDate, endDate, drawDetails } = tournament;
+  const title = name === 'Sri Lanka National Squash Championship 2026' ? 'Sri Lanka Squash Nationals' : name;
+  const firstMatch = drawDetails?.split('\n')[0];
+  const minutesRemaining = Math.max(0, Math.ceil((start - now) / 60_000));
   const units = minutesRemaining ? [
     { label: 'Days', value: Math.floor(minutesRemaining / MINUTES_PER_DAY) },
     { label: 'Hours', value: Math.floor((minutesRemaining % MINUTES_PER_DAY) / 60) },
@@ -41,7 +64,7 @@ export default function NationalsCountdown({ startDate, endDate }: { startDate: 
     >
       <div>
         <h2 id="nationals-countdown-title" className="text-base font-extrabold text-white sm:text-lg">
-          Sri Lanka Squash Nationals
+          {title}
         </h2>
         <p className="mt-0.5 text-xs text-slate-200 sm:text-sm">
           {minutesRemaining === 0 ? 'Tournament dates ' : 'Starts '}
@@ -50,6 +73,7 @@ export default function NationalsCountdown({ startDate, endDate }: { startDate: 
             <> – <time dateTime={endDate}>{sriLankaDate.format(lastDay)}</time></>
           )}
         </p>
+        {firstMatch && <p className="mt-1 text-xs text-slate-200 sm:text-sm">{firstMatch}</p>}
       </div>
       {units.length > 0 && (
         <dl role="timer" aria-label="Time until the first day in Sri Lanka" className="grid grid-cols-3 gap-2">
