@@ -14,6 +14,7 @@ type ChatMessage={role:'assistant'|'visitor';text:string;officialSources?:ChatSo
 const buttonClass = 'mt-5 inline-flex w-full items-center justify-center rounded-full border border-cyan-accent px-4 py-3 text-sm font-bold text-cyan-accent hover:bg-cyan-accent hover:text-black';
 export default function CoachingServices({ settings }: { settings: CoachingSettings }) {
   const strength = [{name:'Single session',price:settings.StrengthSingleFee},{name:'4 sessions / month',price:settings.StrengthFourFee},{name:'8 sessions / month',price:settings.StrengthEightFee}];
+  const credentials = [settings.StrengthISSACredential, settings.StrengthSports3DCredential, settings.StrengthAntiDopingCredential, settings.StrengthProfessionalExperience];
   const online = [{weeks:4,price:settings.OnlineFourFee},{weeks:8,price:settings.OnlineEightFee},{weeks:12,price:settings.OnlineTwelveFee}];
   const [open,setOpen] = useState(false);
   const [query,setQuery] = useState('');
@@ -48,6 +49,7 @@ export default function CoachingServices({ settings }: { settings: CoachingSetti
       const lines=(d.highlights||[]).filter((r:{year:string})=>Number(r.year)<=Number(new Intl.DateTimeFormat('en',{year:'numeric',timeZone:'Asia/Colombo'}).format(new Date()))).sort((a:{year:string},b:{year:string})=>Number(b.year)-Number(a.year)).slice(0,4).map((r:{year:string;title:string})=>r.year+' — '+r.title);
       return profile(about+'\n\n'+(lines.join('\n')||settings.EliteExperience));
     }
+    if(/qualif|certif|credential|\bissa\b|sports\s*3d|\bwada\b|anti.doping|crossfit ceylon|kaizen fitness/.test(q)||(/strength|conditioning|fitness/.test(q)&&/experience|background|coach(ed)? (at|before)/.test(q)))return link('Squash: WSF Level 1 coach.\n\nStrength & conditioning:\n'+credentials.join('\n'),'Coaching credentials','#strength-conditioning');
     if(/experience|champion|mentor|shanghai|gaultier|\bcoll\b|trained with|who coached|coaches|coached by/.test(q))return profile(settings.EliteExperience+'\n\n'+settings.JuniorExperience);
     if(/book|schedule|availab|cancel|reschedule|court|travel|payment|when can|how long/.test(q))return link('Request a preferred time for a 60-minute squash session. Tuwin confirms availability before payment. Maximum 2 hours daily, 6 hours weekly across 3 days. Package prices depend on the selected court location; court rental is paid separately. Cancel at least 24 hours ahead to avoid a late charge. For online or fitness coaching, use WhatsApp.','Request a time','#booking');
     if(/online|remote|workout|nutrition|meal|progress call/.test(q))return link(online.map(p=>p.weeks+' weeks — '+money(Number(p.price))).join('\n')+'\nIncludes three workouts per week, nutrition guidance and a weekly one-to-one progress call.','Online coaching','#online-coaching');
@@ -74,6 +76,12 @@ export default function CoachingServices({ settings }: { settings: CoachingSetti
     <section id="strength-conditioning" className="mt-12 scroll-mt-8 border-t border-white/10 pt-10">
       <h2 className="text-2xl font-black uppercase tracking-wide sm:text-3xl">Strength & conditioning</h2>
       <p className="mt-3 max-w-3xl leading-relaxed text-slate-300">Individual coaching to develop strength, mobility, conditioning and sport-specific performance, with training tailored to your goals and experience, plus meal guidelines and nutrition support.</p>
+      <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5 sm:p-6">
+        <h3 className="text-sm font-bold uppercase tracking-wider text-cyan-accent">Coaching qualifications & experience</h3>
+        <ul className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+          {credentials.map((credential, index)=><li key={index} className="flex items-start gap-3 text-sm leading-relaxed text-slate-200 sm:text-base"><span aria-hidden="true" className="mt-1 shrink-0 font-black text-cyan-accent">✓</span><span className="min-w-0">{credential}</span></li>)}
+        </ul>
+      </div>
       <div className="mt-6 grid gap-4 md:grid-cols-3">{strength.map(p=><article key={p.name} className="flex flex-col rounded-2xl border border-white/15 bg-white/5 p-6"><h3 className="text-xl font-bold">{p.name}</h3><p className="mt-4 text-3xl font-black text-cyan-accent">{money(Number(p.price))}</p><p className="mt-2 text-sm text-slate-400">Strength & conditioning coaching</p><a className={buttonClass} href={wa('Hi Tuwin, I would like to enquire about strength & conditioning: '+p.name+' ('+money(Number(p.price))+').')} target="_blank" rel="noopener noreferrer">Enquire on WhatsApp</a></article>)}</div>
       <p className="mt-4 text-sm text-slate-300">Session times and training location are arranged directly with Tuwin, subject to his coaching availability.</p>
     </section>
