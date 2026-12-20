@@ -29,10 +29,6 @@ export default function CoachingBooking() {
     { program: 'junior-coaching', label: 'Junior coaching', description: settings.JuniorCoachingDescription },
     { program: 'junior-sparring', label: 'Junior sparring', description: settings.JuniorSparringDescription }
   ] as const;
-  const discount = (sessions: number) => {
-    const option = adult.find(p => p.sessions === sessions);
-    return option ? ((1 - option.fee / (adult[0].fee * sessions)) * 100).toFixed(2) : '0';
-  };
   const pkg = packages.find(p => p.key === selected) ?? packages[0];
   const isJunior = pkg.program !== 'adult';
 
@@ -88,7 +84,7 @@ export default function CoachingBooking() {
             <h3 className="text-sm font-bold uppercase tracking-wider text-cyan-accent">International junior development experience</h3>
             <p className="mt-2 leading-relaxed text-slate-300">{settings.JuniorExperience}</p>
           </div>
-          <p className="mt-5 text-sm text-slate-300">Choose private technical coaching or focused sparring. Junior coaching bundles use the same savings as adult recreational coaching: {discount(4)}% and {discount(8)}%. Junior sparring has the listed fixed bundle rates.</p>
+          <p className="mt-5 text-sm text-slate-300">Choose private technical coaching or focused sparring.</p>
         </div>
         <div className="mt-6 grid gap-5 lg:grid-cols-2">
           {juniorGroups.map(group => (
