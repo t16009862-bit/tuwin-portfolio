@@ -2,7 +2,7 @@ import 'server-only';
 import { get, put, del } from '@vercel/blob';
 import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
-import { emptyClientData, normalizeClientData, normalizeEmail, validDate, portalDate, clientService, squashPackageStats, type ClientService, type SessionStatus, type SquashPackage, type SquashSession, type SquashPayment, type ClientProfile, type ClientData, type Workout, type WorkoutLog, type Attachment } from './portal-types';
+import { emptyClientData, normalizeClientData, normalizeEmail, validDate, portalDate, clientService, squashPackageStats, type ClientService, type SessionStatus, type SquashPackage, type SquashSession, type SquashPayment, type ClientProfile, type ClientData, type Workout, type WorkoutLog, type WorkoutExerciseResult, decodeWorkoutPlan, MAX_LOGGED_SETS, type Attachment } from './portal-types';
 import {receiptSnapshot, receiptNumber, receiptText, receiptHtml} from './payment-receipt';
 const OWNER='tuwinosanda@gmail.com';
 const root='coaching-portal-private/v1/';
@@ -181,11 +181,31 @@ export async function changeData(user:Identity,b:Record<string,unknown>){
       d={...d,workouts:d.workouts.map(x=>x.id===w.id?{...x,archived:action==='delete-workout'||b.archived===true}:x)};
     } else if(action==='coach-notes'){
       requireCoach(user);d={...d,coachNotes:clean(b.notes,10000)};
-    } else if(action==='log-workout'){
+    } else if(action==='log-workout'||action==='log-exercise'||action==='complete-workout'||action==='reopen-workout'){
       const w=d.workouts.find(x=>x.id===b.workoutId&&!x.archived);if(!w)throw new PortalError('Workout not found.',404);
-      const status=b.status==='completed'?'completed':b.status==='skipped'?'skipped':null;const duration=Number(b.duration),effort=Number(b.effort);
-      if(!status||!Number.isInteger(duration)||duration<0||duration>240||(status==='completed'&&duration<1)||!Number.isInteger(effort)||effort<0||effort>10)throw new PortalError('Enter valid duration and effort (0–10).');
-      const log:WorkoutLog={workoutId:w.id,status,duration:status==='skipped'?0:duration,effort:status==='skipped'?0:effort,results:clean(b.results,8000),notes:clean(b.notes,4000),loggedBy:user.role,updatedAt:new Date().toISOString()};
+      const old=d.logs.find(l=>l.workoutId===w.id);
+      const now=new Date().toISOString();
+      let log:WorkoutLog={workoutId:w.id,status:'in_progress',duration:0,effort:0,results:'',...old,loggedBy:user.role,updatedAt:now};
+      if(action==='log-exercise'){
+        const plan=decodeWorkoutPlan(w),idx=b.exerciseIndex;
+        if(typeof idx!=='number'||!Number.isInteger(idx)||idx<0||!plan||!plan.moves[idx]||plan.moves[idx].exercise!==b.exercise)throw new PortalError('The prescribed exercise has changed. Refresh the workout and try again.',409);
+        if(typeof b.completed!=='boolean'||!Array.isArray(b.sets)||b.sets.length<1||b.sets.length>MAX_LOGGED_SETS)throw new PortalError('Enter a valid set result.');
+        const sets=b.sets.map(value=>{
+          if(!value||typeof value!=='object'||typeof value.weight!=='string'||typeof value.reps!=='string'||value.weight.length>80||value.reps.length>80)throw new PortalError('Use up to 80 characters for weight and repetitions or time.');
+          return {weight:clean(value.weight,80),reps:clean(value.reps,80)};
+        });
+        const entry:WorkoutExerciseResult={exerciseIndex:idx,exercise:plan.moves[idx].exercise,sets,notes:clean(b.notes,1500),completed:b.completed,loggedBy:user.role,updatedAt:now};
+        const others=(log.exerciseResults||[]).filter(r=>r.exerciseIndex!==idx||r.exercise!==entry.exercise);
+        if(others.length>=120)throw new PortalError('Exercise results capacity reached. Contact your coach.');
+        log={...log,status:log.status==='completed'&&entry.completed?'completed':'in_progress',exerciseResults:[...others,entry]};
+      }else if(action==='complete-workout'||action==='reopen-workout'){
+        log={...log,status:action==='complete-workout'?'completed':'in_progress'};
+      }else{
+        const status=b.status===undefined?log.status:b.status==='completed'||b.status==='skipped'||b.status==='in_progress'?b.status:null;
+        const duration=b.duration===undefined?log.duration:Number(b.duration),effort=b.effort===undefined?log.effort:Number(b.effort);
+        if(!status||!Number.isInteger(duration)||duration<0||duration>240||!Number.isInteger(effort)||effort<0||effort>10)throw new PortalError('Enter valid duration and effort (0–10).');
+        log={...log,status,duration:status==='skipped'?0:duration,effort:status==='skipped'?0:effort,results:b.results===undefined?log.results:clean(b.results,8000),notes:b.notes===undefined?log.notes:clean(b.notes,4000)};
+      }
       d={...d,logs:[...d.logs.filter(l=>l.workoutId!==w.id),log]};
     } else if(action==='check-in'){
       if(user.role!=='client')throw new PortalError('Only the client can submit a check-in.',403);
@@ -198,7 +218,7 @@ export async function changeData(user:Identity,b:Record<string,unknown>){
     } else throw new PortalError('Unknown action.');
     return {value:d,result:d};
   };
-  if(typeof action==='string'&&['save-workout','log-workout','delete-workout','archive-workout'].includes(action))return changeTraining(client.id,apply);
+  if(typeof action==='string'&&['save-workout','log-workout','log-exercise','complete-workout','reopen-workout','delete-workout','archive-workout'].includes(action))return changeTraining(client.id,apply);
   const saved=await update<ClientData,ClientData>(dataPath(client.id),emptyClientData(),apply);
   return withTraining(client.id,saved);
 }

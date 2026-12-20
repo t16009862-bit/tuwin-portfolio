@@ -1,6 +1,24 @@
 export type ClientProfile = { id:string; name:string; email:string; active:boolean; weeks:4|8|12|null; service?:ClientService; phone?:string; startDate:string; version:number; deletedAt?:string };
 export type Workout = { id:string; date:string; title:string; details:string; archived:boolean };
-export type WorkoutLog = { workoutId:string; status:'completed'|'skipped'; duration:number; effort:number; results:string; notes?:string; loggedBy?:'coach'|'client'; updatedAt:string };
+export type WorkoutMove = {exercise:string;sets:string;reps:string;tempo:string;weight:string;rest:string;paired:boolean};
+export type WorkoutPlan = {version:1;name:string;weeks:number;count:number;week:number;slot:number;notes:string;moves:WorkoutMove[]};
+export const blankWorkoutMove=():WorkoutMove=>({exercise:'',sets:'',reps:'',tempo:'',weight:'',rest:'',paired:false});
+export function decodeWorkoutPlan(workout:Workout):WorkoutPlan|null{
+ try{
+  const p=JSON.parse(workout.details)
+  if(p?.version!==1||typeof p.name!=='string'||!Number.isInteger(p.week)||p.week<1||p.week>52||!Number.isInteger(p.slot)||p.slot<0||p.slot>=14||!Array.isArray(p.moves)||!p.moves.every((m:WorkoutMove)=>m&&Object.keys(blankWorkoutMove()).every(k=>typeof m[k as keyof WorkoutMove]===typeof blankWorkoutMove()[k as keyof WorkoutMove])))return null;
+  return {...p,notes:typeof p.notes==='string'?p.notes:'',weeks:Number.isInteger(p.weeks)&&p.weeks>=1&&p.weeks<=52?p.weeks:p.week,count:Number.isInteger(p.count)&&p.count>=1&&p.count<=14?p.count:p.slot+1};
+ }catch{return null;}
+}
+export const MAX_LOGGED_SETS=30;
+export function plannedSetCount(value:string){const parsed=Number(value.match(/^\s*(\d+)/)?.[1]);return Number.isInteger(parsed)&&parsed>0?Math.min(MAX_LOGGED_SETS,parsed):1;}
+export type WorkoutSetResult={weight:string;reps:string};
+export type WorkoutExerciseResult={exerciseIndex:number;exercise:string;sets:WorkoutSetResult[];notes:string;completed:boolean;loggedBy:'coach'|'client';updatedAt:string};
+export type WorkoutLog = { workoutId:string; status:'in_progress'|'completed'|'skipped'; duration:number; effort:number; results:string; notes?:string; exerciseResults?:WorkoutExerciseResult[]; loggedBy?:'coach'|'client'; updatedAt:string };
+export function exerciseResultFor(log:WorkoutLog|undefined,move:WorkoutMove,index:number){
+ return log?.exerciseResults?.find(r=>r.exerciseIndex===index&&r.exercise===move.exercise);
+}
+export function exerciseProgress(plan:WorkoutPlan,log?:WorkoutLog){return {completed:plan.moves.filter((m,i)=>exerciseResultFor(log,m,i)?.completed).length,total:plan.moves.length};}
 export type CheckIn = { id:string; date:string; progress:string; goals:string; feedback:string; updatedAt:string };
 export type Attachment = { id:string; name:string; type:string; size:number; uploadedBy:'coach'|'client'; workoutId:string; createdAt:string };
 export type ClientData = { workouts:Workout[]; logs:WorkoutLog[]; checkIns:CheckIn[]; attachments:Attachment[]; coachNotes:string; squashPackages:SquashPackage[]; squashSessions:SquashSession[]; squashPayments:SquashPayment[] };
