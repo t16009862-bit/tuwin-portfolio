@@ -4,12 +4,12 @@ const ts=require('typescript');
 const Module=require('node:module');
 const {randomUUID}=require('node:crypto');
 const docs=new Map();
-let etag=0, sent=[], mode='send', writes=0, failWriteOnce=false;
+let etag=0, sent=[], mode='send', writes=0, failWriteOnce=false, onConflict=null;
 const originalLoad=Module._load;
 const originalTS=require.extensions['.ts'];
 const mockBlob={
  get:async path=>{const x=docs.get(path);return x?{statusCode:200,stream:new Blob([x.value]).stream(),blob:{etag:x.etag}}:null;},
- put:async(path,value,options)=>{const x=docs.get(path);if(failWriteOnce){failWriteOnce=false;throw Error('simulated conflict');}if(x&&options.allowOverwrite===false||options.ifMatch&&x?.etag!==options.ifMatch)throw Error('conflict');docs.set(path,{value,etag:String(++etag)});writes++;return {etag:String(etag)};},
+ put:async(path,value,options)=>{const x=docs.get(path);if(failWriteOnce){failWriteOnce=false;if(onConflict){const hook=onConflict;onConflict=null;hook(path);}throw Error('simulated conflict');}if(x&&options.allowOverwrite===false||options.ifMatch&&x?.etag!==options.ifMatch)throw Error('conflict');docs.set(path,{value,etag:String(++etag)});writes++;return {etag:String(etag)};},
  del:async path=>docs.delete(path)
 };
 const mockMailer={createTransport:()=>({sendMail:async mail=>{
@@ -54,5 +54,45 @@ const body={action:'squash-payment',clientId:a.id,packageId:p.id,amount:'3000',d
  mode='timeout';const timeoutId=randomUUID();const uncertain=await server.confirmSquashPayment(coach,{action:'squash-mark-paid',clientId:b.id,packageId:p2.id,method:'Cash',requestId:timeoutId});assert.equal(uncertain.data.squashPayments[0].receipt.delivery,'unknown');assert.equal(types.squashPackageStats(uncertain.data,p2).due,0);
  mode='send';await server.confirmSquashPayment(coach,{action:'squash-mark-paid',clientId:b.id,packageId:p2.id,method:'Cash',requestId:timeoutId});assert.equal(sent.length,3);
  await server.emailSquashReceipt(coach,{clientId:b.id,paymentId:timeoutId});assert.equal(sent.length,4);
- console.log('PASS: partial/full payment, post-save email, duplicate request protection, CAS retry, failed/uncertain delivery, retry without re-recording, void, client privacy, HTML escaping and WhatsApp link.');
+ // Duplicate packages can be removed by the coach without affecting the original package or receipt.
+ const add={action:'squash-package',clientId:a.id,name:p.name,sessions:p.sessions,fee:String(p.feeMinor/100),startDate:p.startDate};
+ const duplicateData=await server.changeData(coach,add);
+ const duplicate=duplicateData.squashPackages.find(x=>x.id!==p.id);
+ const remove={action:'squash-delete-package',clientId:a.id,packageId:duplicate.id};
+ assert.equal(duplicateData.squashPackages.length,2);
+ assert.equal(types.squashStats(duplicateData).due,1500000);
+ await assert.rejects(()=>server.changeData({role:'client',profile:a},remove),/Access denied/);
+ await assert.rejects(()=>server.changeData(coach,{...remove,clientId:b.id}),/Package not found/);
+ failWriteOnce=true;
+ const deleted=await server.changeData(coach,remove);
+ assert.deepEqual(deleted.squashPackages,[p]);
+ assert.equal(types.squashStats(deleted).due,500000);
+ assert.deepEqual(deleted.squashPayments,duplicateData.squashPayments);
+ assert.equal(sent.length,4);
+ assert.match(await server.viewPaymentReceipt(coach,a.id,fullId),/VOIDED/);
+ await assert.rejects(()=>server.changeData(coach,remove),/Package not found/);
+ await assert.rejects(()=>server.changeData(coach,{...remove,packageId:p.id}),/session or payment history/);
+ // Even solely cancelled session history and solely voided payment history prevent deletion.
+ const sessionData=await server.changeData(coach,add);
+ const scheduled=sessionData.squashPackages.find(x=>x.id!==p.id);
+ const session=await server.changeData(coach,{action:'squash-session',clientId:a.id,packageId:scheduled.id,date:types.portalDate(),status:'cancelled',notes:'Cancelled session'});
+ await assert.rejects(()=>server.changeData(coach,{...remove,packageId:scheduled.id}),/session or payment history/);
+ assert.deepEqual(await server.getClientData(a.id),session);
+ const voidData=await server.changeData(coach,add);
+ const voidPackage=voidData.squashPackages.find(x=>x.id!==p.id&&x.id!==scheduled.id);
+ const voidId=randomUUID();
+ await server.confirmSquashPayment(coach,{...body,packageId:voidPackage.id,requestId:voidId});
+ await server.changeData(coach,{action:'squash-void-payment',clientId:a.id,packageId:voidPackage.id,paymentId:voidId});
+ await assert.rejects(()=>server.changeData(coach,{...remove,packageId:voidPackage.id}),/session or payment history/);
+ // A newly created session after the initial read must cause deletion to fail on retry.
+ const raceData=await server.changeData(coach,add);
+ const race=raceData.squashPackages.find(x=>![p.id,scheduled.id,voidPackage.id].includes(x.id));
+ failWriteOnce=true;onConflict=path=>{
+  const fresh=JSON.parse(docs.get(path).value);
+  fresh.squashSessions.push({id:randomUUID(),packageId:race.id,date:types.portalDate(),time:'',status:'scheduled',notes:'',updatedAt:new Date().toISOString()});
+  docs.set(path,{value:JSON.stringify(fresh),etag:String(++etag)});
+ };
+ await assert.rejects(()=>server.changeData(coach,{...remove,packageId:race.id}),/session or payment history/);
+ assert.ok((await server.getClientData(a.id)).squashPackages.some(x=>x.id===race.id));
+ console.log('PASS: receipt regression tests, coach-only deletion of unused duplicates, balance recalculation, preserved original receipts, ownership, session/voided payment history, and concurrent session protection.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

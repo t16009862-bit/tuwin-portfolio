@@ -181,6 +181,13 @@ function changeSquashData(d:ClientData,b:Record<string,unknown>,paymentId?:strin
  }
  const p=d.squashPackages.find(x=>x.id===b.packageId);
  if(!p)throw new PortalError('Package not found.',404);
+ // Never erase attendance or financial history, including cancelled sessions and voided payments.
+ // This check runs inside the conditional-write retry loop, so concurrent activity is protected.
+ if(action==='squash-delete-package'){
+   if(d.squashSessions.some(x=>x.packageId===p.id)||d.squashPayments.some(x=>x.packageId===p.id))
+     throw new PortalError('This package has session or payment history and cannot be deleted.',409);
+   return {...d,squashPackages:d.squashPackages.filter(x=>x.id!==p.id)};
+ }
  const stats=squashPackageStats(d,p);
  if(action==='squash-session'){
    const old=b.sessionId?d.squashSessions.find(s=>s.id===b.sessionId&&s.packageId===p.id):undefined;
