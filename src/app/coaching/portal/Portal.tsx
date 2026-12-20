@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import SquashLedger from './SquashLedger';
-import { useState,useEffect,type FormEvent } from 'react';
+import { Fragment,useState,useEffect,type FormEvent } from 'react';
 import { emptyClientData,normalizeClientData,portalDate,progressStats,clientService,clientLabel,type ClientService,type ClientProfile,type ClientData,type Workout } from '@/lib/portal-types';
 type User={role:'coach';name:string;email:string}|{role:'client';profile:ClientProfile};
 type Reply={user?:User;clients?:ClientProfile[];client?:ClientProfile;data?:ClientData;ok?:boolean;message?:string;error?:string};
@@ -85,6 +85,7 @@ const blankMove=()=>({exercise:'',sets:'',reps:'',tempo:'',weight:'',rest:'',pai
 type Move=ReturnType<typeof blankMove>
 type Plan={version:1;name:string;weeks:number;count:number;week:number;slot:number;notes:string;moves:Move[]}
 const letter=(n:number)=>String.fromCharCode(65+n)
+const ALL_PROGRAMMES='__all_assigned_workouts__'
 function decode(w:Workout):Plan|null{
  try{
  const p=JSON.parse(w.details)
@@ -103,29 +104,44 @@ function Programme({client,data,coach,busy,mutate,editing,setEditing,upload}:{
  client:ClientProfile;data:ClientData;coach:boolean;busy:boolean;mutate:(a:string,b:Record<string,unknown>,n:string)=>Promise<boolean>;editing:Workout|null;setEditing:(w:Workout|null)=>void;upload:(e:FormEvent<HTMLFormElement>)=>void
 }){
  const active=data.workouts.filter(w=>!w.archived).map(w=>({w,p:decode(w)}))
- const saved=active.flatMap(x=>x.p?[x.p.name]:[])
+ const saved=[...new Set(active.flatMap(x=>x.p?[x.p.name]:[]))].sort((a,b)=>{
+  const latest=(n:string)=>active.filter(x=>x.p?.name===n).map(x=>x.w.date).sort().at(-1)||''
+  return latest(b).localeCompare(latest(a))||a.localeCompare(b)
+ })
  const fitness=['Strength & Conditioning','Online Coaching']
  const options=clientService(client)==='online'?[...fitness,'Squash Coaching']:['Squash Coaching',...fitness]
  const plans=Array.from(new Set([...saved,...(coach?[...data.squashPackages.map(pkg=>pkg.name),...options]:[])]))
- const [name,select]=useState(plans[0]||'')
- const [week,choose]=useState(1)
+ const [name,select]=useState(ALL_PROGRAMMES)
+ const [week,choose]=useState(0)
  const [creating,start]=useState(false)
  const [draft,setDraft]=useState('')
- const [weeks,length]=useState<number>(Math.max(1,...active.filter(x=>x.p?.name===name).map(x=>x.p!.weeks),saved.length?1:client.weeks||4))
- const [count,frequency]=useState(Math.max(saved.length?1:2,...active.filter(x=>x.p?.name===name).map(x=>x.p!.count)))
+ const [weeks,length]=useState<number>(client.weeks||4)
+ const [count,frequency]=useState(2)
  const [slot,pick]=useState(0)
  const [rows,update]=useState<Move[]>([])
  const [issue,warn]=useState('')
+ const all=name===ALL_PROGRAMMES
  const group=active.filter(x=>x.p?.name===name)
  const total=Math.max(weeks,...group.map(x=>x.p!.week))
  const size=Math.max(count,...group.map(x=>x.p!.slot+1))
+ const visible=active.filter(x=>all||(x.p?.name===name&&(week===0||x.p.week===week))).sort((a,b)=>{
+  const sortName=(x:typeof a)=>x.p?saved.indexOf(x.p.name):saved.length
+  return sortName(a)-sortName(b)||(a.p?.week??0)-(b.p?.week??0)||(a.p?.slot??0)-(b.p?.slot??0)||a.w.date.localeCompare(b.w.date)
+ })
+ function dimensions(n:string){
+  const existing=active.flatMap(x=>x.p?.name===n?[x.p]:[])
+  length(Math.max(existing.length?1:client.weeks||4,...existing.map(p=>Math.max(p.weeks,p.week))))
+  frequency(Math.max(existing.length?1:2,...existing.map(p=>Math.max(p.count,p.slot+1))))
+ }
  function change(n:string){
- select(n);choose(1);const p=active.find(x=>x.p?.name===n)?.p
- length(p?Math.max(...active.filter(x=>x.p?.name===n).map(x=>x.p!.weeks)):client.weeks||4);frequency(p?Math.max(...active.filter(x=>x.p?.name===n).map(x=>x.p!.count)):2)
+  select(n);choose(n===ALL_PROGRAMMES||!coach?0:1);dimensions(n);warn('')
  }
  const close=()=>{start(false);setEditing(null);warn('')}
  function edit(i:number,w?:Workout){
- const p=w&&decode(w);if(w&&!p){select('');setDraft('Previous workouts '+w.date+' '+w.id.slice(0,4));choose(1)}pick(i);setEditing(w||null);start(true);update(p?.moves||[blankMove()]);warn('')
+  const p=w&&decode(w)
+  if(p){select(p.name);choose(p.week);dimensions(p.name)}
+  else if(w){select('');setDraft('Previous workouts '+w.date+' '+w.id.slice(0,4));choose(1);dimensions('')}
+  pick(i);setEditing(w||null);start(true);update(p?.moves||[blankMove()]);warn('')
  }
  const startDate=data.squashPackages.find(pkg=>pkg.name===name)?.startDate||client.startDate||portalDate()
  const date=new Date(startDate+'T00:00:00Z')
@@ -133,18 +149,28 @@ function Programme({client,data,coach,busy,mutate,editing,setEditing,upload}:{
  const labels=tags(rows)
  return <section className="space-y-4">
  {!creating&&<div className={panel+' space-y-4'}>
+ <div className="flex flex-wrap items-center justify-between gap-3">
+  <h3 className="text-lg font-bold">Assigned workouts</h3>
+  <p className="text-sm text-slate-300" aria-live="polite">Showing {visible.length} of {active.length} workouts</p>
+ </div>
  <Label>Programme<select className={field} value={name} onChange={e=>change(e.target.value)}>
- {plans.map(n=><option key={n}>{n}</option>)}<option value="">{coach?'New programme':'Select programme'}</option></select></Label>
- {coach&&!name&&<Label>Programme name<input className={field} value={draft} placeholder="Squash foundations or full-body strength" maxLength={80} onChange={e=>setDraft(e.target.value)}/></Label>}
- {coach&&<div className="grid grid-cols-2 gap-3">{[['Weeks',weeks,length,52],['Workouts per week',count,frequency,14]].map(([label,value,set,max])=><Label key={String(label)}>{String(label)}<select className={field} value={Number(value)} onChange={e=>(set as (v:number)=>void)(+e.target.value)}>{Array.from({length:Number(max)},(_,i)=><option key={i}>{i+1}</option>)}</select></Label>)}</div>}
- {(name||coach)&&<div className="flex flex-wrap gap-2">{Array.from({length:total},(_,i)=><button key={i} aria-pressed={week===i+1} className={week===i+1?primary:secondary} onClick={()=>choose(i+1)}>Week {i+1}</button>)}</div>}
- {coach&&Array.from({length:size},(_,i)=>group.some(x=>x.p?.week===week&&x.p.slot===i)?null:<button key={i} className={secondary+' mr-2'} disabled={busy} onClick={()=>{length(total);frequency(size);edit(i)}}>+ Workout {letter(i)}</button>)}
- {!coach&&!group.some(x=>x.p?.week===week)&&<p>No workouts assigned for this week.</p>}
+ <option value={ALL_PROGRAMMES}>All programmes ({active.length})</option>
+ {plans.map(n=><option key={n} value={n}>{n} ({active.filter(x=>x.p?.name===n).length})</option>)}{coach&&<option value="">New programme</option>}</select></Label>
+ {coach&&all&&<button type="button" disabled={busy} className={primary} onClick={()=>change(saved[0]||options[0])}>Plan workouts</button>}
+ {coach&&!all&&!name&&<Label>Programme name<input className={field} value={draft} placeholder="Squash foundations or full-body strength" maxLength={80} onChange={e=>setDraft(e.target.value)}/></Label>}
+ {coach&&!all&&<div className="grid grid-cols-2 gap-3">{[['Weeks',weeks,length,52],['Workouts per week',count,frequency,14]].map(([label,value,set,max])=><Label key={String(label)}>{String(label)}<select className={field} value={Number(value)} onChange={e=>{(set as (v:number)=>void)(+e.target.value);if(label==='Weeks'&&week>+e.target.value)choose(+e.target.value)}}>{Array.from({length:Number(max)},(_,i)=><option key={i}>{i+1}</option>)}</select></Label>)}</div>}
+ {!all&&(name||coach)&&<div className="flex flex-wrap gap-2">
+ <button type="button" aria-pressed={week===0} className={week===0?primary:secondary} onClick={()=>choose(0)}>All weeks</button>
+ {Array.from({length:total},(_,i)=><button type="button" key={i} aria-pressed={week===i+1} className={week===i+1?primary:secondary} onClick={()=>choose(i+1)}>Week {i+1} ({group.filter(x=>x.p?.week===i+1).length})</button>)}
+ </div>}
+ {coach&&!all&&week===0&&<p className="text-sm text-slate-300">Select a week to add workouts.</p>}
+ {coach&&!all&&week>0&&Array.from({length:size},(_,i)=>group.some(x=>x.p?.week===week&&x.p.slot===i)?null:<button type="button" key={i} className={secondary+' mr-2'} disabled={busy} onClick={()=>{length(total);frequency(size);edit(i)}}>+ Workout {letter(i)}</button>)}
+ {!visible.length&&<p className="text-sm text-slate-300">{all?'No workouts assigned yet.':week===0?'No workouts assigned to this programme yet.':'No workouts assigned for this week.'}</p>}
  </div>}
  {coach&&creating&&<form className={panel+' space-y-4'} onSubmit={async e=>{
  e.preventDefault();const f=values(e)
  if(!name&&!draft.trim())return warn('Enter a programme name.')
- if(!name&&plans.some(n=>n.toLowerCase()===draft.trim().toLowerCase()))return warn('That programme already exists. Cancel and select it in the programme list.')
+ if(!name&&(draft.trim()===ALL_PROGRAMMES||plans.some(n=>n.toLowerCase()===draft.trim().toLowerCase())))return warn('That programme already exists. Cancel and select it in the programme list.')
  const moves=rows.filter(m=>m.exercise.trim())
  const p:Plan={version:1,name:name||draft.trim(),weeks,count,week,slot,notes:String(f.notes),moves}
  const details=JSON.stringify(p).replace(/[^\x00-\x7F]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))
@@ -166,10 +192,16 @@ function Programme({client,data,coach,busy,mutate,editing,setEditing,upload}:{
  {issue&&<p role="alert">{issue}</p>}
  <button disabled={busy} className={primary}>Save workout</button> <button type="button" disabled={busy} className={secondary} onClick={close}>Cancel</button>
  </form>}
- {!creating&&active.filter(x=>!x.p||(x.p.name===name&&x.p.week===week)).sort((a,b)=>(a.p?.slot??99)-(b.p?.slot??99)).map(({w,p})=>{
+ {!creating&&visible.map(({w,p},index)=>{
  const log=data.logs.find(l=>l.workoutId===w.id),files=data.attachments.filter(a=>a.workoutId===w.id)
  const codes=tags(p?.moves||[])
- return <details key={w.id} className={panel}>
+ const before=visible[index-1]?.p
+ const firstProgramme=index===0||before?.name!==p?.name
+ const firstWeek=firstProgramme||before?.week!==p?.week
+ return <Fragment key={w.id}>
+ {(all&&firstProgramme)&&<h3 className="pt-3 text-lg font-bold break-words">{p?.name||'Other assigned workouts'}</h3>}
+ {p&&firstWeek&&(all||week===0)&&<h4 className="pt-2 text-sm font-bold text-slate-300">Week {p.week}</h4>}
+ <details className={panel}>
  <summary className="cursor-pointer font-bold">{p?'Workout '+letter(p.slot)+' · ':''}{w.title==='Workout '+letter(p?.slot??-1)?w.date:w.title+' · '+w.date} <span className="text-cyan-accent"> · {log?.status||'Assigned'}</span></summary>
  {p?.moves.map((m,i)=><div key={i} className="border-b border-white/10 py-3 break-words"><strong className="mr-3 text-cyan-accent">{codes[i]}</strong>{m.exercise}<p className="mt-1 text-sm text-slate-300">{[m.sets&&m.sets+' sets',m.reps&&'Reps/time '+m.reps,m.tempo&&'Tempo '+m.tempo,m.weight&&'Load '+m.weight,m.rest&&'Rest '+m.rest].filter(Boolean).join(' · ')}</p></div>)}
  <p className="mt-3 whitespace-pre-wrap break-words">{p?.notes??w.details}</p>
@@ -177,5 +209,5 @@ function Programme({client,data,coach,busy,mutate,editing,setEditing,upload}:{
               {log&&<div className="mt-4 rounded-xl border border-white/10 bg-[#0d1723] p-4"><h5 className="font-bold">Workout results</h5><p className="mt-1 text-sm text-slate-300">{log.duration} min · Effort {log.effort}/10</p><p className="mt-2 whitespace-pre-wrap break-words text-sm text-white">{log.results||'No results entered.'}</p>{log.notes&&<p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-300">Notes: {log.notes}</p>}<p className="mt-2 text-xs text-slate-400">Updated by {log.loggedBy==='coach'?'coach':'client'} · {log.updatedAt.slice(0,10)}</p></div>}
               <details className="mt-4"><summary className="cursor-pointer font-bold text-sm text-cyan-accent">{log?'Edit workout results':'Log workout results'}</summary><form key={w.id+'-'+(log?.updatedAt||'new')} onSubmit={e=>{e.preventDefault();mutate('log-workout',{...values(e),workoutId:w.id},'Workout results saved.');}} className="mt-3 space-y-3"><div className="grid gap-3 sm:grid-cols-3"><Label>Status<select className={field} name="status" defaultValue={log?.status||'completed'}><option value="completed">Completed</option><option value="skipped">Skipped</option></select></Label><Label>Duration (minutes)<input name="duration" className={field} type="number" min="0" max="240" defaultValue={log?.duration||45} required/></Label><Label>Effort (0–10)<input name="effort" className={field} type="number" min="0" max="10" defaultValue={log?.effort??5} required/></Label></div><Label>Results<textarea className={field} name="results" rows={3} maxLength={8000} defaultValue={log?.results||''} placeholder="Actual sets, reps, loads and performance"/></Label><Label>Notes<textarea className={field} name="notes" rows={2} maxLength={4000} defaultValue={log?.notes||''} placeholder="Feedback, difficulties or questions"/></Label><button type="submit" className={primary} disabled={busy}>Save results</button></form></details>
               {files.length>0&&<div className="mt-4 border-t border-white/10 pt-3"><p className="text-sm font-bold">Workout files</p>{files.map(a=><a key={a.id} className="mt-2 block break-all text-sm text-cyan-accent underline" href={API+'/file?client='+client.id+'&file='+a.id}>{a.name} · {a.uploadedBy==='coach'?'Coach':'Client'}</a>)}</div>}
-              <details className="mt-4"><summary className="cursor-pointer text-sm font-bold text-cyan-accent">{coach?'Attach workout file':'Upload workout result'}</summary><form className="mt-3 space-y-3" onSubmit={upload}><input type="hidden" name="workoutId" value={w.id}/><Label>PDF, JPEG or PNG (up to 3 MB)<input className={field} name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required/></Label><button type="submit" className={secondary} disabled={busy}>Upload file</button></form></details></details>;})}
+              <details className="mt-4"><summary className="cursor-pointer text-sm font-bold text-cyan-accent">{coach?'Attach workout file':'Upload workout result'}</summary><form className="mt-3 space-y-3" onSubmit={upload}><input type="hidden" name="workoutId" value={w.id}/><Label>PDF, JPEG or PNG (up to 3 MB)<input className={field} name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required/></Label><button type="submit" className={secondary} disabled={busy}>Upload file</button></form></details></details></Fragment>;})}
 </section>}
