@@ -27,7 +27,37 @@ async function update<T,R>(path:string,fallback:T,fn:(value:T)=>{value:T;result:
   throw new PortalError('Could not save changes. Please retry.',503);
 }
 export const listClients=async()=> (await read<ClientProfile[]>(registryPath,[])).value;
-export const getClientData=async(id:string)=>normalizeClientData((await read(dataPath(id),emptyClientData())).value);
+type Training=Pick<ClientData,'workouts'|'logs'|'attachments'>;
+const trainingPath=(id:string)=>root+'training/'+id+'.json';
+function trainingFields({workouts,logs,attachments}:Training):Training{return {workouts,logs,attachments};}
+async function withTraining(id:string,base:ClientData){
+ const stored=await read<Training|null>(trainingPath(id),null);
+ return stored.value?{...base,...trainingFields(stored.value)}:base;
+}
+export const getClientData=async(id:string)=>withTraining(id,normalizeClientData((await read(dataPath(id),emptyClientData())).value));
+async function changeTraining(id:string,fn:(d:ClientData)=>{value:ClientData;result:ClientData}){
+ const base=normalizeClientData((await read(dataPath(id),emptyClientData())).value);
+ const path=trainingPath(id);
+ for(let attempt=0;attempt<5;attempt++){
+  const prev=await read(path,trainingFields(base));
+  const next=fn({...base,...trainingFields(prev.value)}).value;
+  const record=trainingFields(next);
+  try{
+   await write(path,record,prev.etag);
+   return next;
+  }catch(error){
+   const seen=await read<Training|null>(path,null);
+   if(JSON.stringify(seen.value)===JSON.stringify(record))return next;
+   if(attempt===4){
+    const kind=error instanceof Error?error.name:'Unknown';
+    console.error('Training storage write failed',kind.replace(/[^a-zA-Z]/g,'').slice(0,60));
+    throw new PortalError('Private training storage could not save this update. Keep the editor open and retry.',503);
+   }
+   await new Promise(resolve=>setTimeout(resolve,100*(attempt+1)));
+  }
+ }
+ throw new PortalError('Training storage unavailable.',503);
+}
 function codePath(email:string){return root+'codes/'+digest('email:'+email)+'.json';}
 function sessionPath(token:string){return root+'sessions/'+digest('session:'+token)+'.json';}
 const clean=(v:unknown,max:number)=>typeof v==='string'?v.trim().slice(0,max):'';
@@ -118,7 +148,7 @@ export async function setClientDeleted(user:Identity,b:Record<string,unknown>,de
 function requireEditableClient(client:ClientProfile){if(client.deletedAt)throw new PortalError('Restore this deleted client before making changes.',409);}
 export async function changeData(user:Identity,b:Record<string,unknown>){
   const client=await authorizeClient(user,b.clientId);requireEditableClient(client);const action=b.action;
-  return update<ClientData,ClientData>(dataPath(client.id),emptyClientData(),d=>{
+  const apply=(d:ClientData)=>{
     d=normalizeClientData(d);
     if(typeof action==='string'&&action.startsWith('squash-')){
       requireCoach(user);
@@ -151,7 +181,10 @@ export async function changeData(user:Identity,b:Record<string,unknown>){
       d={...d,checkIns:d.checkIns.map(c=>c.id===item.id?{...c,feedback:clean(b.feedback,6000)}:c)};
     } else throw new PortalError('Unknown action.');
     return {value:d,result:d};
-  });
+  };
+  if(typeof action==='string'&&['save-workout','log-workout','delete-workout','archive-workout'].includes(action))return changeTraining(client.id,apply);
+  const saved=await update<ClientData,ClientData>(dataPath(client.id),emptyClientData(),apply);
+  return withTraining(client.id,saved);
 }
 export async function saveAttachment(user:Identity,clientId:string,workoutId:string,file:File){
   const client=await authorizeClient(user,clientId);requireEditableClient(client);const data=await getClientData(client.id);
@@ -164,7 +197,7 @@ export async function saveAttachment(user:Identity,clientId:string,workoutId:str
   const id=randomUUID(),name=(file.name.replace(/[\x00-\x1f\x7f/\\]/g,'_').slice(0,100)||'file');
   const attachment:Attachment={id,name,type,size:buffer.length,uploadedBy:user.role,workoutId,createdAt:new Date().toISOString()};
   await put(filePath(client.id,id),buffer,{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:type});
-  try {return await update<ClientData,ClientData>(dataPath(client.id),emptyClientData(),d=>{d=normalizeClientData(d);if(workoutId&&!d.workouts.some(w=>w.id===workoutId&&!w.archived))throw new PortalError('Workout not found.',404);if(d.attachments.length>=120)throw new PortalError('Upload capacity reached.');const next={...normalizeClientData(d),attachments:[...d.attachments,attachment]};return {value:next,result:next};});}catch(e){await del(filePath(client.id,id)).catch(()=>{});throw e;}
+  try {return await changeTraining(client.id,d=>{d=normalizeClientData(d);if(workoutId&&!d.workouts.some(w=>w.id===workoutId&&!w.archived))throw new PortalError('Workout not found.',404);if(d.attachments.length>=120)throw new PortalError('Upload capacity reached.');const next={...normalizeClientData(d),attachments:[...d.attachments,attachment]};return {value:next,result:next};});}catch(e){await del(filePath(client.id,id)).catch(()=>{});throw e;}
 }
 export async function downloadAttachment(user:Identity,id:string,fileId:string){
   const client=await authorizeClient(user,id);if(!idValid(fileId))throw new PortalError('File not found.',404);
@@ -258,7 +291,7 @@ export async function confirmSquashPayment(user:Identity,b:Record<string,unknown
   return {value:next,result:next};
  });
  // If SMTP or the delivery-status write fails, the confirmed payment remains recorded.
- try{return await deliverPaymentReceipt(client,id,false);}catch{return {data:saved,message:'Payment saved. Receipt delivery status could not be confirmed. Refresh and check before retrying.'};}
+ try{return await deliverPaymentReceipt(client,id,false);}catch{return {data:await withTraining(client.id,saved).catch(()=>saved),message:'Payment saved. Receipt delivery status could not be confirmed. Refresh and check before retrying.'};}
 }
 export async function emailSquashReceipt(user:Identity,b:Record<string,unknown>){
  requireCoach(user);const client=await authorizeClient(user,b.clientId);requireEditableClient(client);
@@ -319,7 +352,7 @@ async function deliverPaymentReceipt(client:ClientProfile,id:string,manual:boole
    const next={...d,squashPayments:d.squashPayments.map(x=>x.id===id?{...x,receipt}:x)};
    return {value:next,result:next};
   });
-  return {data,message:delivery==='sent'?'Payment receipt emailed to the client.':delivery==='unknown'?'Payment saved. Receipt delivery is uncertain — check before retrying.':'Payment saved, but the receipt email failed. Use Retry email in payment history.'};
+  return {data:await withTraining(client.id,data),message:delivery==='sent'?'Payment receipt emailed to the client.':delivery==='unknown'?'Payment saved. Receipt delivery is uncertain — check before retrying.':'Payment saved, but the receipt email failed. Use Retry email in payment history.'};
  }catch{
   // Do not return a failed-payment response after successful ledger persistence.
   return {data:(await getClientData(client.id).catch(()=>current)),message:'Payment saved. Receipt delivery status could not be confirmed. Refresh and check before retrying.'};
