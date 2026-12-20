@@ -39,7 +39,7 @@ export default function Portal(){
   async function updateProfile(e:FormEvent<HTMLFormElement>){e.preventDefault();const body=values(e);await perform(async()=>{const r=await post({action:'update-client',...body,active:body.active==='on',clientId:client?.id});if(r.client){setClient(r.client);}const list=await call(API);setClients(list.clients||[]);setNotice('Client profile updated.');});}
   async function deleteClient(target:ClientProfile){if(!window.confirm('Delete '+target.name+' ('+target.email+')? This removes the client from your list and disables their login. Their coaching records and receipts are retained in Deleted clients, where you can restore them.'))return;await perform(async()=>{const r=await post({action:'delete-client',clientId:target.id});setClients(r.clients||[]);if(client?.id===target.id){setClient(null);setData(emptyClientData());setEditing(null);setTab('workouts');}setNotice('Client deleted from your list. Login disabled; history retained.');});}
   async function restoreClient(target:ClientProfile){if(!window.confirm('Restore '+target.name+' to your client list? Their login stays disabled until you enable it in Manage client profile.'))return;await perform(async()=>{const r=await post({action:'restore-client',clientId:target.id});setClients(r.clients||[]);const detail=await call(API+'?client='+encodeURIComponent(target.id));setClient(detail.client||null);setData(normalizeClientData(detail.data||emptyClientData()));setEditing(null);setTab('financial');setNotice('Client restored. Login remains disabled until you enable it.');});}
-  async function mutate(action:string,body:Record<string,unknown>,note='Saved.') {await perform(async()=>{const r=await post({action,clientId:client?.id,...body});if(r.data)setData(normalizeClientData(r.data));if(action==='save-workout'||(action==='delete-workout'&&editing?.id===body.workoutId))setEditing(null);setNotice(r.message||note);});}
+  async function mutate(action:string,body:Record<string,unknown>,note='Saved.') {let ok=false;await perform(async()=>{const r=await post({action,clientId:client?.id,...body});if(r.data)setData(normalizeClientData(r.data));if(action==='save-workout'||(action==='delete-workout'&&editing?.id===body.workoutId))setEditing(null);setNotice(r.message||note);ok=true;});return ok;}
   async function upload(e:FormEvent<HTMLFormElement>){e.preventDefault();const form=e.currentTarget,body=new FormData(form);body.set('clientId',client?.id||'');await perform(async()=>{const r=await call(API+'/upload',{method:'POST',body});if(r.data)setData(normalizeClientData(r.data));form.reset();setNotice('File uploaded privately.');});}
   async function signOut(){await perform(async()=>{await post({action:'logout'});setUser(null);setClient(null);setClients([]);setData(emptyClientData());setSent(false);setOtp('');setNotice('Signed out.');});}
   const noticeBlock=<>{error&&<p role="alert" className="rounded-xl border border-red-400/30 bg-red-400/10 p-3 text-sm text-red-200">{error}</p>}{notice&&<p role="status" className="rounded-xl border border-cyan-accent/30 bg-cyan-accent/10 p-3 text-sm text-cyan-200">{notice}</p>}</>;
@@ -60,17 +60,11 @@ export default function Portal(){
             {!client.deletedAt&&<>
             {!coach&&<div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-[#101923] p-3"><a className="rounded-lg bg-[#25D366] px-4 py-2.5 text-sm font-bold text-black" href="https://wa.me/94784162429" target="_blank" rel="noopener noreferrer">WhatsApp coach</a><a className={secondary} href="mailto:tuwinosanda@gmail.com">Email coach</a></div>}
             <div className="grid grid-cols-2 gap-2 border-b border-white/10 pb-3" aria-label="Client dashboard">{([{id:'financial',label:'Financial'},{id:'workouts',label:'Workouts'}] as const).map(t=><button type="button" onClick={()=>setTab(t.id)} key={t.id} aria-pressed={tab===t.id} className={tab===t.id?primary:secondary}>{t.label}</button>)}</div>
-            {tab==='financial'&&<SquashLedger key={client.id} data={data} client={client} coach={coach} busy={busy} mutate={mutate}/>}
+            {tab==='financial'&&<SquashLedger key={client.id} data={data} client={client} coach={coach} busy={busy} mutate={async(a,b,n)=>{await mutate(a,b,n)}}/>}
             {tab==='workouts'&&<>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4"><Metric label="Assigned" value={stats.assigned}/><Metric label="Completed" value={stats.completed}/><Metric label="Completion" value={stats.percent+'%'}/><Metric label="Training minutes" value={stats.minutes}/></div>
-              {coach&&<section className={panel}><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg font-bold">{editing?'Edit workout':'Assign workout to '+client.name}</h3>{editing&&<button type="button" disabled={busy} onClick={()=>setEditing(null)} className={secondary}>Cancel edit</button>}</div><form key={client.id+'-'+(editing?.id||'new')+'-'+data.workouts.length} className="mt-4 space-y-3" onSubmit={e=>{e.preventDefault();mutate('save-workout',{...values(e),workoutId:editing?.id||''},editing?'Workout updated.':'Workout assigned.');}}><div className="grid gap-3 sm:grid-cols-[1fr_165px]"><Label>Workout title<input className={field} name="title" required maxLength={120} defaultValue={editing?.title||''} placeholder="e.g. Strength session A"/></Label><Label>Scheduled date<input className={field} name="date" type="date" required defaultValue={editing?.date||today}/></Label></div><Label>Workout plan<textarea className={field} rows={5} name="details" required maxLength={10000} defaultValue={editing?.details||''} placeholder="Exercises, sets, reps, rest and coaching instructions"/></Label><button className={primary} type="submit" disabled={busy}>{editing?'Save changes':'Assign workout'}</button></form></section>}
-              <section className="space-y-3"><h3 className="text-lg font-bold">Workout plan & results</h3>{!data.workouts.some(w=>!w.archived)&&<p className={panel+' text-slate-300'}>{coach?'Assign the first workout above.':'Your coach has not assigned any workouts yet.'}</p>}
-              {[...data.workouts].filter(w=>!w.archived).sort((a,b)=>b.date.localeCompare(a.date)).map(w=>{const log=data.logs.find(l=>l.workoutId===w.id);const files=data.attachments.filter(a=>a.workoutId===w.id);return <article key={w.id} className={panel}><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="text-xs font-bold text-cyan-accent">{w.date}</p><h4 className="mt-1 text-lg font-bold">{w.title}</h4></div><span className={'rounded-full px-3 py-1 text-xs font-bold uppercase '+(log?.status==='completed'?'bg-emerald-400/15 text-emerald-200':'bg-white/10 text-slate-300')}>{log?.status||'Assigned'}</span></div><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-200">{w.details}</p>
-              {coach&&<div className="mt-3 flex flex-wrap gap-2"><button type="button" className={secondary} disabled={busy} onClick={()=>{setEditing(w);window.scrollTo({top:0,behavior:'smooth'});}}>Edit workout</button><button type="button" disabled={busy} className="rounded-lg border border-red-400/40 px-3 py-2 text-sm font-bold text-red-300 disabled:opacity-50" onClick={()=>{if(window.confirm('Delete '+w.title+'? It will be removed from the active plan. Existing results and files are retained and you can restore it.'))mutate('delete-workout',{workoutId:w.id},'Workout deleted from the active plan.');}}>Delete workout</button></div>}
-              {log&&<div className="mt-4 rounded-xl border border-white/10 bg-[#0d1723] p-4"><h5 className="font-bold">Workout results</h5><p className="mt-1 text-sm text-slate-300">{log.duration} min · Effort {log.effort}/10</p><p className="mt-2 whitespace-pre-wrap break-words text-sm text-white">{log.results||'No results entered.'}</p>{log.notes&&<p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-300">Notes: {log.notes}</p>}<p className="mt-2 text-xs text-slate-400">Updated by {log.loggedBy==='coach'?'coach':'client'} · {log.updatedAt.slice(0,10)}</p></div>}
-              <details className="mt-4"><summary className="cursor-pointer font-bold text-sm text-cyan-accent">{log?'Edit workout results':'Log workout results'}</summary><form key={w.id+'-'+(log?.updatedAt||'new')} onSubmit={e=>{e.preventDefault();mutate('log-workout',{...values(e),workoutId:w.id},'Workout results saved.');}} className="mt-3 space-y-3"><div className="grid gap-3 sm:grid-cols-3"><Label>Status<select className={field} name="status" defaultValue={log?.status||'completed'}><option value="completed">Completed</option><option value="skipped">Skipped</option></select></Label><Label>Duration (minutes)<input name="duration" className={field} type="number" min="0" max="240" defaultValue={log?.duration||45} required/></Label><Label>Effort (0–10)<input name="effort" className={field} type="number" min="0" max="10" defaultValue={log?.effort??5} required/></Label></div><Label>Results<textarea className={field} name="results" rows={3} maxLength={8000} defaultValue={log?.results||''} placeholder="Actual sets, reps, loads and performance"/></Label><Label>Notes<textarea className={field} name="notes" rows={2} maxLength={4000} defaultValue={log?.notes||''} placeholder="Feedback, difficulties or questions"/></Label><button type="submit" className={primary} disabled={busy}>Save results</button></form></details>
-              {files.length>0&&<div className="mt-4 border-t border-white/10 pt-3"><p className="text-sm font-bold">Workout files</p>{files.map(a=><a key={a.id} className="mt-2 block break-all text-sm text-cyan-accent underline" href={API+'/file?client='+client.id+'&file='+a.id}>{a.name} · {a.uploadedBy==='coach'?'Coach':'Client'}</a>)}</div>}
-              <details className="mt-4"><summary className="cursor-pointer text-sm font-bold text-cyan-accent">{coach?'Attach workout file':'Upload workout result'}</summary><form className="mt-3 space-y-3" onSubmit={upload}><input type="hidden" name="workoutId" value={w.id}/><Label>PDF, JPEG or PNG (up to 3 MB)<input className={field} name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required/></Label><button type="submit" className={secondary} disabled={busy}>Upload file</button></form></details></article>;})}
+<Programme key={client.id} {...{client,data,coach,busy,mutate,editing,setEditing,upload}}/>
+<section>
               {coach&&data.workouts.some(w=>w.archived)&&<details className={panel}><summary className="cursor-pointer font-bold">Deleted workouts ({data.workouts.filter(w=>w.archived).length})</summary><div className="mt-3 space-y-3">{data.workouts.filter(w=>w.archived).map(w=>{const log=data.logs.find(l=>l.workoutId===w.id);return <div key={w.id} className="border-t border-white/10 pt-3"><p className="font-bold">{w.title} · {w.date}</p>{log&&<p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-300">{log.results}{log.notes?' · '+log.notes:''}</p>}{data.attachments.filter(a=>a.workoutId===w.id).map(a=><a key={a.id} className="mt-1 block break-all text-sm text-cyan-accent underline" href={API+'/file?client='+client.id+'&file='+a.id}>{a.name}</a>)}<button className={secondary+' mt-2'} disabled={busy} type="button" onClick={()=>mutate('archive-workout',{workoutId:w.id,archived:false},'Workout restored.')}>Restore workout</button></div>;})}</div></details>}
               </section>
             <details className={panel}><summary className="cursor-pointer font-bold">Weekly progress & check-ins</summary><section className="mt-3 space-y-4"><div className={panel}><h3 className="text-lg font-bold">Weekly check-in & progress call</h3><p className="mt-2 text-sm text-slate-300">Review training, milestones and next steps ahead of the weekly one-to-one call.</p>{!coach&&<form className="mt-4 space-y-3" onSubmit={e=>{e.preventDefault();mutate('check-in',values(e),'Check-in submitted.');}}><Label>Check-in date<input className={field} type="date" name="date" defaultValue={today} required/></Label><Label>Progress, results and challenges<textarea className={field} name="progress" rows={5} required maxLength={6000}/></Label><Label>Goals for next week<textarea className={field} name="goals" rows={3} maxLength={4000}/></Label><button type="submit" className={primary} disabled={busy}>Submit weekly check-in</button></form>}</div>
@@ -86,3 +80,95 @@ export default function Portal(){
     </div>
   </main>;
 }
+
+const blankMove=()=>({exercise:'',sets:'',reps:'',tempo:'',weight:'',rest:'',paired:false})
+type Move=ReturnType<typeof blankMove>
+type Plan={version:1;name:string;weeks:number;count:number;week:number;slot:number;notes:string;moves:Move[]}
+const letter=(n:number)=>String.fromCharCode(65+n)
+function decode(w:Workout):Plan|null{
+ try{
+ const p=JSON.parse(w.details)
+ if(p?.version===1&&typeof p.name==='string'&&Number.isInteger(p.week)&&p.week>0&&p.week<=52&&Number.isInteger(p.slot)&&p.slot>=0&&p.slot<14&&Array.isArray(p.moves)&&p.moves.every((m:Move)=>m&&Object.keys(blankMove()).every(k=>typeof m[k as keyof Move]===typeof blankMove()[k as keyof Move])))return p
+ }catch{}
+ return null
+}
+function tags(rows:Move[]){
+ let group=-1,index=0
+ return rows.map((m,i)=>{
+ if(!i||!m.paired){group++;index=1}else index++
+ return letter(group)+(index>1||rows[i+1]?.paired?index:'')
+ })
+}
+function Programme({client,data,coach,busy,mutate,editing,setEditing,upload}:{
+ client:ClientProfile;data:ClientData;coach:boolean;busy:boolean;mutate:(a:string,b:Record<string,unknown>,n:string)=>Promise<boolean>;editing:Workout|null;setEditing:(w:Workout|null)=>void;upload:(e:FormEvent<HTMLFormElement>)=>void
+}){
+ const active=data.workouts.filter(w=>!w.archived).map(w=>({w,p:decode(w)}))
+ const plans=Array.from(new Set(active.flatMap(x=>x.p?[x.p.name]:[])))
+ const [name,select]=useState(plans[0]||'')
+ const [week,choose]=useState(1)
+ const [creating,start]=useState(false)
+ const [draft,setDraft]=useState('')
+ const [weeks,length]=useState<number>(Math.max(1,...active.filter(x=>x.p?.name===name).map(x=>x.p!.weeks),plans.length?1:client.weeks||4))
+ const [count,frequency]=useState(Math.max(plans.length?1:2,...active.filter(x=>x.p?.name===name).map(x=>x.p!.count)))
+ const [slot,pick]=useState(0)
+ const [rows,update]=useState<Move[]>([])
+ const [issue,warn]=useState('')
+ const group=active.filter(x=>x.p?.name===name)
+ const total=Math.max(weeks,...group.map(x=>x.p!.week))
+ const size=Math.max(count,...group.map(x=>x.p!.slot+1))
+ function change(n:string){
+ select(n);choose(1);const p=active.find(x=>x.p?.name===n)?.p
+ length(p?Math.max(...active.filter(x=>x.p?.name===n).map(x=>x.p!.weeks)):client.weeks||4);frequency(p?Math.max(...active.filter(x=>x.p?.name===n).map(x=>x.p!.count)):2)
+ }
+ const close=()=>{start(false);setEditing(null);warn('')}
+ function edit(i:number,w?:Workout){
+ const p=w&&decode(w);if(w&&!p){select('');setDraft('Previous workouts '+w.date+' '+w.id.slice(0,4));choose(1)}pick(i);setEditing(w||null);start(true);update(p?.moves||[blankMove()]);warn('')
+ }
+ const date=new Date(client.startDate+'T00:00:00Z')
+ date.setUTCDate(date.getUTCDate()+7*(week-1)+Math.floor(slot*7/size))
+ const labels=tags(rows)
+ return <section className="space-y-4">
+ {!creating&&<div className={panel+' space-y-4'}>
+ <Label>Programme<select className={field} value={name} onChange={e=>change(e.target.value)}>
+ {plans.map(n=><option key={n}>{n}</option>)}<option value="">{coach?'New programme':'Select programme'}</option></select></Label>
+ {coach&&!name&&<Label>Programme name<input className={field} value={draft} placeholder="Squash foundations or full-body strength" maxLength={80} onChange={e=>setDraft(e.target.value)}/></Label>}
+ {coach&&<div className="grid grid-cols-2 gap-3">{[['Weeks',weeks,length,52],['Workouts per week',count,frequency,14]].map(([label,value,set,max])=><Label key={String(label)}>{String(label)}<select className={field} value={Number(value)} onChange={e=>(set as (v:number)=>void)(+e.target.value)}>{Array.from({length:Number(max)},(_,i)=><option key={i}>{i+1}</option>)}</select></Label>)}</div>}
+ {(name||coach)&&<div className="flex flex-wrap gap-2">{Array.from({length:total},(_,i)=><button key={i} aria-pressed={week===i+1} className={week===i+1?primary:secondary} onClick={()=>choose(i+1)}>Week {i+1}</button>)}</div>}
+ {coach&&Array.from({length:size},(_,i)=>group.some(x=>x.p?.week===week&&x.p.slot===i)?null:<button key={i} className={secondary+' mr-2'} disabled={busy||!(name||draft.trim())||(!name&&plans.includes(draft.trim()))||week>weeks||i>=count} onClick={()=>edit(i)}>+ Workout {letter(i)}</button>)}
+ {!coach&&!group.some(x=>x.p?.week===week)&&<p>No workouts assigned for this week.</p>}
+ </div>}
+ {coach&&creating&&<form className={panel+' space-y-4'} onSubmit={async e=>{
+ e.preventDefault();const f=values(e)
+ const moves=rows.filter(m=>m.exercise.trim())
+ const p:Plan={version:1,name:name||draft.trim(),weeks,count,week,slot,notes:String(f.notes),moves}
+ const details=JSON.stringify(p).replace(/[^\x00-\x7F]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))
+ if(!moves.length&&!p.notes.trim())return warn('Add an exercise or instructions.')
+ if(details.length>10000)return warn('Shorten the workout instructions before saving.')
+ if(await mutate('save-workout',{workoutId:editing?.id,date:f.date,title:f.title,details},'Workout saved.')){select(p.name);setDraft('');close()}
+ }}>
+ <h3 className="font-bold">{name||draft} · Week {week} · Workout {letter(slot)}</h3>
+ <Label>Workout title<input className={field} name="title" required maxLength={120} defaultValue={editing?.title||'Workout '+letter(slot)}/></Label>
+ <Label>Scheduled date<input className={field} name="date" type="date" required defaultValue={editing?.date||date.toISOString().slice(0,10)}/></Label>
+ {rows.map((m,i)=><fieldset key={i} className="space-y-3 rounded-xl border border-white/15 p-3">
+ <legend className="px-2 font-bold text-cyan-accent">{labels[i]}</legend>
+ {i>0&&<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={m.paired} onChange={e=>update(rows.map((x,j)=>i===j?{...x,paired:e.target.checked}:x))}/>Superset with previous</label>}
+ <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{(['exercise','sets','reps','tempo','weight','rest'] as const).map(k=><label className={(k==='exercise'?'col-span-full ':'')+'text-sm capitalize'} key={k}>{k==='exercise'?'Exercise or drill':k==='reps'?'Reps / time':k}<input className={field} value={m[k]} required={k==='exercise'&&(rows.length>1||!!(m.reps||m.weight||m.tempo||m.sets||m.rest))} placeholder={({exercise:'',sets:'3',reps:'8 or 30 sec',tempo:'3-1-1-0',weight:'kg or bodyweight',rest:'60 sec'})[k]} onChange={e=>update(rows.map((x,j)=>i===j?{...x,[k]:e.target.value}:x))}/></label>)}</div>
+ <button type="button" className="text-sm text-red-300" onClick={()=>update(rows.filter((_,j)=>j!==i).map((x,j)=>j===i?{...x,paired:false}:x))}>Remove exercise</button></fieldset>)}
+ <button className={secondary} type="button" disabled={rows.length>=26} onClick={()=>update([...rows,blankMove()])}>+ Exercise</button>
+ <Label>Coaching instructions<textarea className={field} name="notes" rows={3} defaultValue={editing?(decode(editing)?.notes??editing.details):''}/></Label>
+ {issue&&<p role="alert">{issue}</p>}
+ <button disabled={busy} className={primary}>Save workout</button> <button type="button" disabled={busy} className={secondary} onClick={close}>Cancel</button>
+ </form>}
+ {!creating&&active.filter(x=>!x.p||(x.p.name===name&&x.p.week===week)).sort((a,b)=>(a.p?.slot??99)-(b.p?.slot??99)).map(({w,p})=>{
+ const log=data.logs.find(l=>l.workoutId===w.id),files=data.attachments.filter(a=>a.workoutId===w.id)
+ const codes=tags(p?.moves||[])
+ return <details key={w.id} className={panel}>
+ <summary className="cursor-pointer font-bold">{p?'Workout '+letter(p.slot)+' · ':''}{w.title==='Workout '+letter(p?.slot??-1)?w.date:w.title+' · '+w.date} <span className="text-cyan-accent"> · {log?.status||'Assigned'}</span></summary>
+ {p?.moves.map((m,i)=><div key={i} className="border-b border-white/10 py-3 break-words"><strong className="mr-3 text-cyan-accent">{codes[i]}</strong>{m.exercise}<p className="mt-1 text-sm text-slate-300">{[m.sets&&m.sets+' sets',m.reps&&'Reps/time '+m.reps,m.tempo&&'Tempo '+m.tempo,m.weight&&'Load '+m.weight,m.rest&&'Rest '+m.rest].filter(Boolean).join(' · ')}</p></div>)}
+ <p className="mt-3 whitespace-pre-wrap break-words">{p?.notes??w.details}</p>
+              {coach&&<div className="mt-3 flex flex-wrap gap-2"><button type="button" className={secondary} disabled={busy} onClick={()=>{edit(p?.slot??0,w);}}>Edit workout</button><button type="button" disabled={busy} className="rounded-lg border border-red-400/40 px-3 py-2 text-sm font-bold text-red-300 disabled:opacity-50" onClick={()=>{if(window.confirm('Delete '+w.title+'? It will be removed from the active plan. Existing results and files are retained and you can restore it.'))mutate('delete-workout',{workoutId:w.id},'Workout deleted from the active plan.');}}>Delete workout</button></div>}
+              {log&&<div className="mt-4 rounded-xl border border-white/10 bg-[#0d1723] p-4"><h5 className="font-bold">Workout results</h5><p className="mt-1 text-sm text-slate-300">{log.duration} min · Effort {log.effort}/10</p><p className="mt-2 whitespace-pre-wrap break-words text-sm text-white">{log.results||'No results entered.'}</p>{log.notes&&<p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-300">Notes: {log.notes}</p>}<p className="mt-2 text-xs text-slate-400">Updated by {log.loggedBy==='coach'?'coach':'client'} · {log.updatedAt.slice(0,10)}</p></div>}
+              <details className="mt-4"><summary className="cursor-pointer font-bold text-sm text-cyan-accent">{log?'Edit workout results':'Log workout results'}</summary><form key={w.id+'-'+(log?.updatedAt||'new')} onSubmit={e=>{e.preventDefault();mutate('log-workout',{...values(e),workoutId:w.id},'Workout results saved.');}} className="mt-3 space-y-3"><div className="grid gap-3 sm:grid-cols-3"><Label>Status<select className={field} name="status" defaultValue={log?.status||'completed'}><option value="completed">Completed</option><option value="skipped">Skipped</option></select></Label><Label>Duration (minutes)<input name="duration" className={field} type="number" min="0" max="240" defaultValue={log?.duration||45} required/></Label><Label>Effort (0–10)<input name="effort" className={field} type="number" min="0" max="10" defaultValue={log?.effort??5} required/></Label></div><Label>Results<textarea className={field} name="results" rows={3} maxLength={8000} defaultValue={log?.results||''} placeholder="Actual sets, reps, loads and performance"/></Label><Label>Notes<textarea className={field} name="notes" rows={2} maxLength={4000} defaultValue={log?.notes||''} placeholder="Feedback, difficulties or questions"/></Label><button type="submit" className={primary} disabled={busy}>Save results</button></form></details>
+              {files.length>0&&<div className="mt-4 border-t border-white/10 pt-3"><p className="text-sm font-bold">Workout files</p>{files.map(a=><a key={a.id} className="mt-2 block break-all text-sm text-cyan-accent underline" href={API+'/file?client='+client.id+'&file='+a.id}>{a.name} · {a.uploadedBy==='coach'?'Coach':'Client'}</a>)}</div>}
+              <details className="mt-4"><summary className="cursor-pointer text-sm font-bold text-cyan-accent">{coach?'Attach workout file':'Upload workout result'}</summary><form className="mt-3 space-y-3" onSubmit={upload}><input type="hidden" name="workoutId" value={w.id}/><Label>PDF, JPEG or PNG (up to 3 MB)<input className={field} name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required/></Label><button type="submit" className={secondary} disabled={busy}>Upload file</button></form></details></details>;})}
+</section>}
