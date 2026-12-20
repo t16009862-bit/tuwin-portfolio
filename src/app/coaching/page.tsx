@@ -13,12 +13,19 @@ export const metadata: Metadata = {
 export default async function CoachingPage() {
   const settings = await getCoachingSettings().catch(() => defaultCoaching);
   return (
-    <main className="min-h-screen bg-[#080d14] text-white">
-      <div className="mx-auto max-w-6xl px-5 py-7 sm:px-8 md:py-12">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
+    <main className="min-h-screen bg-[#080d14] text-white [&_#rates]:scroll-mt-40 [&_#junior-programme]:scroll-mt-40 [&_#strength-conditioning]:scroll-mt-40 [&_#online-coaching]:scroll-mt-40 [&_#booking]:scroll-mt-40 md:[&_#rates]:scroll-mt-24 md:[&_#junior-programme]:scroll-mt-24 md:[&_#strength-conditioning]:scroll-mt-24 md:[&_#online-coaching]:scroll-mt-24 md:[&_#booking]:scroll-mt-24">
+      <header className="sticky top-0 z-[60] border-b border-white/10 bg-[#080d14] shadow-lg shadow-black/20">
+        <nav aria-label="Coaching navigation" className="mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-2 px-3 py-3 sm:px-8 md:flex md:justify-between md:gap-4 md:py-5">
           <Link href="/" className="text-sm font-bold uppercase tracking-widest text-white hover:text-cyan-accent">Tuwin Herath</Link>
-          <div className="flex flex-wrap items-center gap-4"><Link href="/" className="text-sm font-semibold text-cyan-accent hover:text-white">← Back to homepage</Link><Link href="/coaching/portal" className="text-sm font-bold text-cyan-accent hover:text-white">Client Login</Link><WhatsAppLink compact /><a href="#booking" className="rounded-full bg-cyan-accent px-4 py-2 text-xs font-black uppercase tracking-wide text-black hover:bg-white">Get Coaching</a></div>
-        </div>
+          <Link href="/" className="whitespace-nowrap text-xs font-semibold text-cyan-accent hover:text-white md:ml-auto md:text-sm">← Back to homepage</Link>
+          <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 md:flex-nowrap md:gap-4">
+            <Link href="/coaching/portal" className="inline-flex min-h-10 items-center whitespace-nowrap text-sm font-bold text-cyan-accent hover:text-white">Client Login</Link>
+            <WhatsAppLink compact />
+            <a href="#booking" className="inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-full bg-cyan-accent px-3 text-xs font-black uppercase tracking-wide text-black hover:bg-white sm:px-4">Get Coaching</a>
+          </div>
+        </nav>
+      </header>
+      <div className="mx-auto max-w-6xl px-5 pb-7 sm:px-8 md:pb-12">
         <section className="grid gap-8 py-10 md:grid-cols-[1.2fr_0.8fr] md:items-center md:py-16">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-accent">PSA professional · WSF Level 1 coach</p>
