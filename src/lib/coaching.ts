@@ -5,7 +5,11 @@ export const defaultCoaching = {
   "TravelPerDay": "600",
   "FirstServeDescription": "Grip, ready position, rules, scoring, basic strokes and guided rallies.",
   "FoundationDescription": "Straight drives, footwork, T-position recovery, serve and return, and controlled rallies.",
-  "CompleteDescription": "Stroke development, movement, shot control, tactics, guided match play and final assessment with feedback."
+  "CompleteDescription": "Stroke development, movement, shot control, tactics, guided match play and final assessment with feedback.",
+  "BankAccountHolder": "HMTO Nilakshana",
+  "BankName": "Nations Trust Bank",
+  "BankBranch": "Malabe",
+  "BankAccountNumber": "200380093344"
 };
 
 export type CoachingSettings = typeof defaultCoaching;
@@ -25,9 +29,12 @@ export function parseCoachingSettings(value: unknown): CoachingSettings | null {
   const data = value as Record<string, unknown>;
   const out = { ...defaultCoaching };
   for (const key of Object.keys(defaultCoaching) as (keyof CoachingSettings)[]) {
-    const str = String(data[key] ?? '').trim();
+    const str = String(data[key] ?? (key.startsWith('Bank') ? defaultCoaching[key] : '')).trim();
     if (key.endsWith('Fee') || key === 'TravelPerDay') {
       if (!/^\d{1,7}$/.test(str) || Number(str) < (key === 'TravelPerDay' ? 0 : 1)) return null;
+      out[key] = str;
+    } else if (key === 'BankAccountNumber') {
+      if (!/^\d{6,30}$/.test(str)) return null;
       out[key] = str;
     } else {
       if (!str || str.length > 600) return null;
