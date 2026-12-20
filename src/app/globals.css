@@ -536,3 +536,11 @@ body {
   from { transform: perspective(35rem) rotateY(-9deg) skewY(-2deg); }
   to { transform: perspective(35rem) rotateY(9deg) skewY(2deg); }
 }
+
+/* Temporary festive overlay; does not participate in page layout. */
+.th-christmas { position: fixed; inset: 0; z-index: 65; overflow: hidden; pointer-events: none; }
+.th-christmas-lights { position: absolute; top: 0; left: 0; right: 0; height: 13px; border-top: 1px solid #538064; }
+.th-christmas-lights i { position: absolute; display: block; width: 5px; height: 7px; border-radius: 50%; box-shadow: 0 0 7px currentColor; opacity: .85; }
+.th-christmas-snow { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: .18; animation: th-seasonal-snow linear infinite; }
+@keyframes th-seasonal-snow { to { transform: translate(30px, calc(100vh + 20px)); } }
+@media (prefers-reduced-motion: reduce) { .th-christmas-snow { display: none; } }
