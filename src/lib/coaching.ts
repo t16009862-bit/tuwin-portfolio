@@ -14,6 +14,8 @@ export const defaultCoaching = {
   "EliteExperience": "Tuwin has trained and sparred with two former world No. 1s: Paul Coll, world mixed doubles champion, and Grégory Gaultier, the 2015 men’s singles world champion. He brings insights from these world-class training experiences and his own professional PSA career into every coaching session.",
   "JuniorCoachingFee": "7500",
   "JuniorSparringFee": "10000",
+  "JuniorSparring4Fee": "37399",
+  "JuniorSparring8Fee": "69399",
   "JuniorProgramIntro": "An individualised, more detailed development pathway for young squash players, from building sound fundamentals to preparing for competitive match play. Each 60-minute session is tailored to the junior’s age, experience, ability and goals, with progressive drills, clear feedback and a focus on long-term development.",
   "JuniorExperience": "Tuwin previously ran a junior squash programme in Shanghai, China, alongside leading Egyptian squash coaches. His wider experience includes learning from Asian squash legend Ong Beng Hee, WSF Level 3 tutor and mentor Major S. Maniam, Indian squash legend Ritwik Bhattacharya, and men’s singles world champions Jonathon Power (1998) and Grégory Gaultier (2015).",
   "JuniorCoachingDescription": "Structured technical development: individual assessment, grip and swing mechanics, footwork and recovery to the T, movement and court positioning, serve and return, shot accuracy, consistency, tactical decision-making and age-appropriate progression. Sessions include constructive feedback and goals for continued improvement.",
@@ -39,15 +41,15 @@ export function getPackages(settings: CoachingSettings): CoachingPackage[] {
   ];
   // Preserve exactly the adult package fee ratio; round to the nearest rupee.
   const single = adult[0].fee;
-  const makeJunior = (program: 'junior-coaching' | 'junior-sparring', base: number, name: string, focuses: readonly string[], packageKeys: readonly PackageKey[]): CoachingPackage[] =>
+  const makeJunior = (program: 'junior-coaching' | 'junior-sparring', base: number, name: string, focuses: readonly string[], packageKeys: readonly PackageKey[], bundleFees?: readonly [number, number]): CoachingPackage[] =>
     adult.map((p, i) => ({
       program, key: packageKeys[i], name: name + ' — ' + p.sessions + (p.sessions === 1 ? ' session' : ' sessions'),
-      sessions: p.sessions, fee: i === 0 ? base : Math.round(base * p.fee / single),
+      sessions: p.sessions, fee: i === 0 ? base : bundleFees ? bundleFees[i - 1] : Math.round(base * p.fee / single),
       description: focuses[i], validity: p.validity
     }));
   return [...adult,
     ...makeJunior('junior-coaching', Number(settings.JuniorCoachingFee), 'Junior Coaching', [settings.JuniorCoaching1Focus, settings.JuniorCoaching4Focus, settings.JuniorCoaching8Focus], [keys[3], keys[4], keys[5]]),
-    ...makeJunior('junior-sparring', Number(settings.JuniorSparringFee), 'Junior Sparring', [settings.JuniorSparring1Focus, settings.JuniorSparring4Focus, settings.JuniorSparring8Focus], [keys[6], keys[7], keys[8]])
+    ...makeJunior('junior-sparring', Number(settings.JuniorSparringFee), 'Junior Sparring', [settings.JuniorSparring1Focus, settings.JuniorSparring4Focus, settings.JuniorSparring8Focus], [keys[6], keys[7], keys[8]], [Number(settings.JuniorSparring4Fee), Number(settings.JuniorSparring8Fee)])
   ];
 }
 export const money = (n: number) => 'LKR ' + n.toLocaleString('en-LK');
@@ -73,4 +75,26 @@ export function parseCoachingSettings(value: unknown): CoachingSettings | null {
     }
   }
   return out;
+}
+
+// All private adult and junior coaching/sparring share the same weekly capacity.
+export const coachingLimits = { sessionMinutes: 60, dailySessions: 2, weeklySessions: 6, weeklyDays: 3 } as const;
+export const coachingLimitText = 'Maximum 2 hours per day and 6 hours per Monday–Sunday week, across no more than 3 coaching days. All sessions require Tuwin’s approval.';
+export type ReservedSession = { receipt: string; start: string; end: string };
+export function weekStart(day: string) {
+  const d = new Date(day + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+  return d.toISOString().slice(0, 10);
+}
+export function capacityError(approved: ReservedSession[], candidate: ReservedSession): string | null {
+  const start = new Date(candidate.start), end = new Date(candidate.end);
+  if (!Number.isFinite(+start) || +end - +start !== coachingLimits.sessionMinutes * 60000 || localDate(start) !== localDate(new Date(+end - 1))) return 'Choose one 60-minute session within a single Sri Lankan calendar day.';
+  const day = localDate(start), week = weekStart(day);
+  const inWeek = approved.filter(s => weekStart(localDate(new Date(s.start))) === week);
+  const sameDay = inWeek.filter(s => localDate(new Date(s.start)) === day);
+  if (approved.some(s => +new Date(s.start) < +end && +new Date(s.end) > +start)) return 'This time overlaps another approved session.';
+  if (sameDay.length >= coachingLimits.dailySessions) return 'Daily coaching capacity reached (2 hours).';
+  if (inWeek.length >= coachingLimits.weeklySessions) return 'Weekly coaching capacity reached (6 hours).';
+  if (new Set([...inWeek.map(s => localDate(new Date(s.start))), day]).size > coachingLimits.weeklyDays) return 'This week already has 3 coaching days.';
+  return null;
 }

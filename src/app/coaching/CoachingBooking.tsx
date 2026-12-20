@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
-import { defaultCoaching, getPackages, localDate, money, parseCoachingSettings, type PackageKey } from '@/lib/coaching';
+import { defaultCoaching, getPackages, localDate, money, parseCoachingSettings, coachingLimitText, type PackageKey } from '@/lib/coaching';
 
 const inputClass = 'w-full rounded-lg border border-white/20 bg-[#111c2b] px-3 py-3 text-white outline-none focus:border-cyan-accent [color-scheme:dark]';
 export default function CoachingBooking() {
@@ -58,8 +58,8 @@ export default function CoachingBooking() {
   return (
     <>
       <section aria-labelledby="rates">
-        <h2 id="rates" className="text-2xl font-black uppercase tracking-wide sm:text-3xl">Adult recreational coaching packages</h2>
-        <p className="mt-2 text-slate-300">All sessions are 60 minutes of private, one-to-one coaching.</p>
+        <h2 id="rates" className="text-2xl font-black uppercase tracking-wide sm:text-3xl">Adult recreational play & coaching</h2>
+        <p className="mt-2 text-slate-300">For adult recreational players who want to improve technique, fitness and match play. All sessions are 60 minutes of private, one-to-one coaching.</p>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
           {adult.map(p => (
             <article className={'flex flex-col rounded-2xl border bg-white/5 p-6 ' + (selected === p.key ? 'border-cyan-accent' : 'border-white/15')} key={p.key}>
@@ -88,7 +88,7 @@ export default function CoachingBooking() {
             <h3 className="text-sm font-bold uppercase tracking-wider text-cyan-accent">International junior development experience</h3>
             <p className="mt-2 leading-relaxed text-slate-300">{settings.JuniorExperience}</p>
           </div>
-          <p className="mt-5 text-sm text-slate-300">Choose private technical coaching or focused sparring. The four- and eight-session packages use the same savings as adult recreational coaching: {discount(4)}% and {discount(8)}% respectively, rounded to the nearest rupee.</p>
+          <p className="mt-5 text-sm text-slate-300">Choose private technical coaching or focused sparring. Junior coaching bundles use the same savings as adult recreational coaching: {discount(4)}% and {discount(8)}%. Junior sparring has the listed fixed bundle rates.</p>
         </div>
         <div className="mt-6 grid gap-5 lg:grid-cols-2">
           {juniorGroups.map(group => (
@@ -119,13 +119,13 @@ export default function CoachingBooking() {
       <section id="booking" className="mt-12 scroll-mt-8 grid gap-8 rounded-2xl border border-white/10 bg-white/5 p-5 sm:p-8 lg:grid-cols-[0.8fr_1.2fr]">
         <div>
           <h2 className="text-2xl font-black uppercase">Request your preferred time</h2>
-          <p className="mt-3 leading-relaxed text-slate-300">Choose a package and suggest a date and time for your first session. Tuwin will review availability and contact you before the booking is confirmed.</p>
+          <p className="mt-3 leading-relaxed text-slate-300">Choose a package and suggest a date and time for your first session. Tuwin will review availability and contact you before the booking is confirmed. Sessions are limited to 2 hours per day, 6 hours per week and 3 coaching days per week.</p>
           <h3 className="mt-7 font-bold">Booking terms</h3>
           <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-300">
             <li>Package fees are payable in advance once arrangements are confirmed.</li>
             <li>Cancel at least 24 hours before the session; late cancellations are chargeable.</li>
             <li>Four-session packages: complete within 30 days. Eight-session packages: within 60 days.</li>
-            <li>Session times are by mutual agreement. Twice-weekly training is recommended.</li>
+            <li>{coachingLimitText} Coaching days are arranged by mutual agreement.</li>
           </ul>
           <p className="mt-5 text-sm text-slate-300">No payment is collected when sending a request.</p>
           <div className="mt-6 rounded-xl border border-white/10 bg-[#111c2b] p-4 sm:p-5">

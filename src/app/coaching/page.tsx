@@ -27,7 +27,7 @@ export default async function CoachingPage() {
               <h2 className="text-sm font-bold uppercase tracking-wider text-cyan-accent">World-class training experience</h2>
               <p className="mt-2 max-w-xl text-base leading-relaxed text-slate-300">{settings.EliteExperience}</p>
             </div>
-            <a href="#booking" className="mt-7 inline-flex rounded-full bg-cyan-accent px-7 py-3 text-sm font-bold uppercase tracking-wider text-black hover:bg-white">Request a session</a>
+            <a href="#rates" className="mt-7 inline-flex rounded-full bg-cyan-accent px-7 py-3 text-sm font-bold uppercase tracking-wider text-black hover:bg-white">Recreational Play & Coaching</a>
             <a href="#junior-programme" className="mt-3 ml-0 inline-flex rounded-full border border-cyan-accent px-7 py-3 text-sm font-bold uppercase tracking-wider text-cyan-accent hover:bg-cyan-accent hover:text-black sm:ml-3">Junior programme</a>
           </div>
           <div className="overflow-hidden rounded-2xl border border-white/10">

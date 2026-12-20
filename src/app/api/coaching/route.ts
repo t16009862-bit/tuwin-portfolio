@@ -1,8 +1,9 @@
 import { head, put } from '@vercel/blob';
 import { createHmac } from 'node:crypto';
 import nodemailer from 'nodemailer';
-import { getPackages, localDate, money } from '@/lib/coaching';
+import { getPackages, localDate, money, coachingLimitText } from '@/lib/coaching';
 import { getCoachingSettings } from '@/lib/coaching-server';
+import { approvalSignature } from '@/lib/coaching-approval';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
   const start = new Date(date + 'T' + time + ':00+05:30');
   if (!Number.isFinite(start.getTime()) || localDate(start) !== date || start.getTime() <= Date.now()) return error('Choose a future date and time in Sri Lanka time.');
   const end = new Date(start.getTime() + 60 * 60 * 1000);
+  if (localDate(start) !== localDate(new Date(end.getTime() - 1))) return error('Choose a session that finishes on the same Sri Lankan calendar day.');
   let settings;
   try { settings = await getCoachingSettings(); } catch { return error('Could not verify current coaching rates. Try again shortly.', 503); }
   const pkg = getPackages(settings).find(p => p.key === body.package);
@@ -56,7 +58,7 @@ export async function POST(request: Request) {
     'Preferred court: ' + (court || 'To be agreed'), 'Package: ' + pkg.name + (isJunior ? '' : ' (' + pkg.sessions + ' sessions)'),
     (pkg.program === 'junior-sparring' ? 'Sparring fee: ' : 'Coaching fee: ') + money(pkg.fee), 'Travel per coaching day: ' + money(travelPerDay),
     'Estimated total (one session per day): ' + money(total) + ' — court rental is separate and paid by client.',
-    'Receipt: ' + receipt, 'Review the request, verify availability and respond to the client before confirming.'
+    'Receipt: ' + receipt, coachingLimitText, 'Review your calendar (including sessions arranged outside the website), reserve each session in the approval page, and respond to the client before confirming.'
   ].join('\n');
   try {
     await put(pathname, JSON.stringify({ ...record, message: summary }), { access: 'private', addRandomSuffix: false, allowOverwrite: false, contentType: 'application/json' });
@@ -64,15 +66,14 @@ export async function POST(request: Request) {
     if (await head(pathname).catch(() => null)) return Response.json({ success: true, delivery: 'already-received', receipt });
     return error('Could not save your booking request. Please try again.', 503);
   }
-  const utc = (date: Date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-  const params = new URLSearchParams({ action: 'TEMPLATE', text: 'PENDING Coaching — ' + name + ' [' + receipt + ']', dates: utc(start) + '/' + utc(end), details: summary, ctz: 'Asia/Colombo', location: court });
-  const calendarLink = 'https://calendar.google.com/calendar/render?' + params.toString();
+  const params = new URLSearchParams({ date, receipt, sig: approvalSignature(token, date, receipt) });
+  const approvalLink = 'https://tuwinh.com/api/coaching/approve?' + params.toString();
   try {
     const smtp = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: INBOX, pass: appPassword }, connectionTimeout: 5000, greetingTimeout: 5000, socketTimeout: 8000 });
     await smtp.sendMail({
       from: { name: 'Tuwin Herath Website', address: INBOX }, to: INBOX, replyTo: email,
       subject: 'TH Coaching Request — ' + receipt,
-      text: summary + '\n\nTH_COACHING_REQUEST_V1\n' + JSON.stringify(record) + '\n\nReview availability, then save a pending hold in Google Calendar (check for an existing hold first):\n' + calendarLink + '\n\nReply directly to this email to contact the client. No confirmation has been sent.'
+      text: summary + '\n\nTH_COACHING_REQUEST_V1\n' + JSON.stringify(record) + '\n\nOpen the private approval page to reserve each session within the daily/weekly limits, then add it to Google Calendar. Review any other calendar bookings before confirming:\n' + approvalLink + '\n\nReply directly to this email to contact the client. No confirmation has been sent.'
     });
     return Response.json({ success: true, delivery: 'gmail', receipt }, { status: 201 });
   } catch {
