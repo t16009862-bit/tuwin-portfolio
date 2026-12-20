@@ -82,6 +82,17 @@ export default function CoachingBooking() {
             <li>Session times are by mutual agreement. Twice-weekly training is recommended.</li>
           </ul>
           <p className="mt-5 text-sm text-slate-300">No payment is collected when sending a request.</p>
+          <div className="mt-6 rounded-xl border border-white/10 bg-[#111c2b] p-4 sm:p-5">
+            <h3 className="font-bold text-white">Bank transfer details</h3>
+            <p className="mt-2 text-sm text-slate-300">Please make payment only after Tuwin confirms your booking and final amount.</p>
+            <dl className="mt-4 grid gap-y-3 text-sm">
+              <div><dt className="text-slate-400">Account holder</dt><dd className="mt-0.5 font-semibold text-white">{settings.BankAccountHolder}</dd></div>
+              <div><dt className="text-slate-400">Bank</dt><dd className="mt-0.5 font-semibold text-white">{settings.BankName}</dd></div>
+              <div><dt className="text-slate-400">Branch</dt><dd className="mt-0.5 font-semibold text-white">{settings.BankBranch}</dd></div>
+              <div><dt className="text-slate-400">Account number</dt><dd className="mt-0.5 select-all break-all font-mono text-lg font-bold tracking-wide text-cyan-accent">{settings.BankAccountNumber}</dd></div>
+            </dl>
+            <p className="mt-4 text-xs text-slate-400">Use your booking reference when making a transfer.</p>
+          </div>
         </div>
         <form onSubmit={submit} className="space-y-4">
           <label className="block text-sm font-semibold">Package<select className={inputClass+' mt-2'} value={selected} onChange={e=>setSelected(e.target.value as PackageKey)}>{packages.map(p=><option key={p.key} value={p.key}>{p.name} — {money(p.fee)}</option>)}</select></label>
