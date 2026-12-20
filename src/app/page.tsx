@@ -1313,9 +1313,19 @@ export default function Home() {
                         <h4 className="mt-2 text-lg font-extrabold text-white">{letter.Name}</h4>
                         <p className="mt-1 text-sm leading-relaxed text-slate-400">{letter.Credentials}</p>
                         <blockquote className="my-5 flex-1 text-sm leading-relaxed text-slate-200">&ldquo;{letter.Quote}&rdquo;</blockquote>
-                        <a href={letter.LetterURL} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-2 rounded-lg border border-cyan-accent/30 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-cyan-accent transition hover:border-cyan-accent hover:bg-cyan-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-accent">
-                          {letter.Format === 'Redacted letter' ? 'View recommendation' : 'View letter excerpt'} · PDF
-                        </a>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <a href={letter.LetterURL} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-2 rounded-lg border border-cyan-accent/30 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-cyan-accent transition hover:border-cyan-accent hover:bg-cyan-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-accent">
+                            {letter.Format === 'Redacted letter' || defaults.Recommendations.some(original => original.LetterURL === letter.LetterURL) ? 'View full letter' : letter.Format === 'Public excerpt' ? 'View letter excerpt' : 'View recommendation'} · PDF
+                          </a>
+                          {letter.LetterURL.startsWith('/') && !letter.LetterURL.startsWith('//') && (
+                            <a href={letter.LetterURL} download className="inline-flex w-fit items-center rounded-lg border border-white/15 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-slate-200 hover:border-cyan-accent hover:text-cyan-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-accent">
+                              Download PDF
+                            </a>
+                          )}
+                        </div>
+                        {(letter.Format === 'Redacted letter' || defaults.Recommendations.some(original => original.LetterURL === letter.LetterURL)) && (
+                          <p className="mt-2 text-xs text-slate-400">Complete letter · private details redacted</p>
+                        )}
                       </article>
                     ))}
                   </div>
