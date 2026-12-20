@@ -2,7 +2,7 @@ import 'server-only';
 import { get, put, del } from '@vercel/blob';
 import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
-import { emptyClientData, normalizeClientData, normalizeEmail, validDate, portalDate, clientService, hasSquash, squashPackageStats, type ClientService, type SessionStatus, type SquashPackage, type SquashSession, type SquashPayment, type ClientProfile, type ClientData, type Workout, type WorkoutLog, type Attachment } from './portal-types';
+import { emptyClientData, normalizeClientData, normalizeEmail, validDate, portalDate, clientService, squashPackageStats, type ClientService, type SessionStatus, type SquashPackage, type SquashSession, type SquashPayment, type ClientProfile, type ClientData, type Workout, type WorkoutLog, type Attachment } from './portal-types';
 import {receiptSnapshot, receiptNumber, receiptText, receiptHtml} from './payment-receipt';
 const OWNER='tuwinosanda@gmail.com';
 const root='coaching-portal-private/v1/';
@@ -121,7 +121,7 @@ export async function changeData(user:Identity,b:Record<string,unknown>){
   return update<ClientData,ClientData>(dataPath(client.id),emptyClientData(),d=>{
     d=normalizeClientData(d);
     if(typeof action==='string'&&action.startsWith('squash-')){
-      requireCoach(user);if(!hasSquash(client))throw new PortalError('Enable squash coaching on the client profile first.');
+      requireCoach(user);
       if(action==='squash-payment'||action==='squash-mark-paid'||action==='squash-email-receipt')throw new PortalError('Use the payment confirmation flow.');
       d=changeSquashData(d,b);
     } else if(action==='save-workout'){
@@ -130,17 +130,16 @@ export async function changeData(user:Identity,b:Record<string,unknown>){
       if(!old&&d.workouts.length>=500)throw new PortalError('Workout capacity reached.');
       const w:Workout={id:old?.id||randomUUID(),date:date(b.date),title:required(b.title,120,'Workout title'),details:required(b.details,10000,'Workout instructions'),archived:old?.archived||false};
       d={...d,workouts:old?d.workouts.map(x=>x.id===w.id?w:x):[...d.workouts,w]};
-    } else if(action==='archive-workout'){
+    } else if(action==='archive-workout'||action==='delete-workout'){
       requireCoach(user);const w=d.workouts.find(x=>x.id===b.workoutId);if(!w)throw new PortalError('Workout not found.',404);
-      d={...d,workouts:d.workouts.map(x=>x.id===w.id?{...x,archived:b.archived===true}:x)};
+      d={...d,workouts:d.workouts.map(x=>x.id===w.id?{...x,archived:action==='delete-workout'||b.archived===true}:x)};
     } else if(action==='coach-notes'){
       requireCoach(user);d={...d,coachNotes:clean(b.notes,10000)};
     } else if(action==='log-workout'){
-      if(user.role!=='client')throw new PortalError('Only the client can submit workout results.',403);
       const w=d.workouts.find(x=>x.id===b.workoutId&&!x.archived);if(!w)throw new PortalError('Workout not found.',404);
       const status=b.status==='completed'?'completed':b.status==='skipped'?'skipped':null;const duration=Number(b.duration),effort=Number(b.effort);
       if(!status||!Number.isInteger(duration)||duration<0||duration>240||(status==='completed'&&duration<1)||!Number.isInteger(effort)||effort<0||effort>10)throw new PortalError('Enter valid duration and effort (0–10).');
-      const log:WorkoutLog={workoutId:w.id,status,duration:status==='skipped'?0:duration,effort:status==='skipped'?0:effort,results:clean(b.results,8000),updatedAt:new Date().toISOString()};
+      const log:WorkoutLog={workoutId:w.id,status,duration:status==='skipped'?0:duration,effort:status==='skipped'?0:effort,results:clean(b.results,8000),notes:clean(b.notes,4000),loggedBy:user.role,updatedAt:new Date().toISOString()};
       d={...d,logs:[...d.logs.filter(l=>l.workoutId!==w.id),log]};
     } else if(action==='check-in'){
       if(user.role!=='client')throw new PortalError('Only the client can submit a check-in.',403);
@@ -165,7 +164,7 @@ export async function saveAttachment(user:Identity,clientId:string,workoutId:str
   const id=randomUUID(),name=(file.name.replace(/[\x00-\x1f\x7f/\\]/g,'_').slice(0,100)||'file');
   const attachment:Attachment={id,name,type,size:buffer.length,uploadedBy:user.role,workoutId,createdAt:new Date().toISOString()};
   await put(filePath(client.id,id),buffer,{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:type});
-  try {return await update<ClientData,ClientData>(dataPath(client.id),emptyClientData(),d=>{if(d.attachments.length>=120)throw new PortalError('Upload capacity reached.');const next={...normalizeClientData(d),attachments:[...d.attachments,attachment]};return {value:next,result:next};});}catch(e){await del(filePath(client.id,id)).catch(()=>{});throw e;}
+  try {return await update<ClientData,ClientData>(dataPath(client.id),emptyClientData(),d=>{d=normalizeClientData(d);if(workoutId&&!d.workouts.some(w=>w.id===workoutId&&!w.archived))throw new PortalError('Workout not found.',404);if(d.attachments.length>=120)throw new PortalError('Upload capacity reached.');const next={...normalizeClientData(d),attachments:[...d.attachments,attachment]};return {value:next,result:next};});}catch(e){await del(filePath(client.id,id)).catch(()=>{});throw e;}
 }
 export async function downloadAttachment(user:Identity,id:string,fileId:string){
   const client=await authorizeClient(user,id);if(!idValid(fileId))throw new PortalError('File not found.',404);
@@ -243,7 +242,6 @@ function changeSquashData(d:ClientData,b:Record<string,unknown>,paymentId?:strin
 export async function confirmSquashPayment(user:Identity,b:Record<string,unknown>){
  requireCoach(user);
  const client=await authorizeClient(user,b.clientId);requireEditableClient(client);
- if(!hasSquash(client))throw new PortalError('Enable squash coaching on the client profile first.');
  const id=b.requestId===undefined?randomUUID():clean(b.requestId,50);
  if(!idValid(id))throw new PortalError('Invalid payment request.');
  const fingerprint=digest(JSON.stringify([b.action,b.packageId,b.amount,b.date,b.method,b.reference]));

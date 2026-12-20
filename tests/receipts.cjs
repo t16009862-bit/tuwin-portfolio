@@ -8,6 +8,7 @@ let etag=0, sent=[], mode='send', writes=0, failWriteOnce=false, onConflict=null
 const originalLoad=Module._load;
 const originalTS=require.extensions['.ts'];
 const mockBlob={
+ head:async path=>docs.has(path)?{}:null,
  get:async path=>{const x=docs.get(path);return x?{statusCode:200,stream:new Blob([x.value]).stream(),blob:{etag:x.etag}}:null;},
  put:async(path,value,options)=>{const x=docs.get(path);if(failWriteOnce){failWriteOnce=false;if(onConflict){const hook=onConflict;onConflict=null;hook(path);}throw Error('simulated conflict');}if(x&&options.allowOverwrite===false||options.ifMatch&&x?.etag!==options.ifMatch)throw Error('conflict');docs.set(path,{value,etag:String(++etag)});writes++;return {etag:String(etag)};},
  del:async path=>docs.delete(path)
@@ -18,7 +19,7 @@ const mockMailer={createTransport:()=>({sendMail:async mail=>{
  sent.push(mail);
  return {accepted:[mail.to]};
 }})};
-Module._load=function(name,...args){if(name==='server-only')return {};if(name==='@vercel/blob')return mockBlob;if(name==='nodemailer')return mockMailer;if(name.startsWith('@/'))name=require('node:path').resolve(__dirname,'../src',name.slice(2))+'.ts';return originalLoad.call(this,name,...args);};
+Module._load=function(name,...args){if(name==='server-only')return {};if(name==='@vercel/blob')return mockBlob;if(name==='nodemailer')return mockMailer;if(name==='@/lib/coaching-server')return {getCoachingSettings:async()=>({...require('../src/lib/coaching.ts').defaultCoaching,TravelPerDay:'300'})};if(name.startsWith('@/'))name=require('node:path').resolve(__dirname,'../src',name.slice(2))+'.ts';return originalLoad.call(this,name,...args);};
 require.extensions['.ts']=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,esModuleInterop:true}}).outputText,filename);
 process.env.BLOB_READ_WRITE_TOKEN='test-only-key';process.env.GMAIL_APP_PASSWORD='test-only-password';
 const server=require('../src/lib/portal-server.ts'),types=require('../src/lib/portal-types.ts'),receipt=require('../src/lib/payment-receipt.ts');
@@ -138,5 +139,53 @@ const body={action:'squash-payment',clientId:a.id,packageId:p.id,amount:'3000',d
  const enabled=await server.updateClient(coach,{clientId:a.id,name:a.name,active:true,startDate:a.startDate});
  assert.equal(enabled.active,true);assert.equal(await server.identity(sessionRequest(clientToken)),null);
  assert.deepEqual(await server.getClientData(a.id),original);
- console.log('PASS: payment and package regression tests; coach-only client deletion and restore API, login/session revocation, archive write protection, idempotence, retained original records and receipts, restore without enabling login.');
+ // Every client type can have assigned workouts and financial records.
+ const squash={role:'client',profile:enabled};
+ const workoutBody={action:'save-workout',clientId:a.id,title:'Strength test',date:types.portalDate(),details:'3 sets of 8'};
+ const assigned=await server.changeData(coach,workoutBody),w=assigned.workouts.at(-1);
+ assert.equal(w.title,'Strength test');
+ await assert.rejects(()=>server.changeData(squash,{...workoutBody,workoutId:w.id,title:'unauthorised'}),/Access denied/);
+ await assert.rejects(()=>server.changeData({role:'client',profile:b},{action:'log-workout',clientId:a.id,workoutId:w.id,status:'completed',duration:45,effort:7}),/Access denied/);
+ const logBody={action:'log-workout',clientId:a.id,workoutId:w.id,status:'completed',duration:45,effort:7,results:'3x8 at 20 kg',notes:'Felt strong'};
+ const logged=await server.changeData(squash,logBody);
+ assert.equal(logged.logs.find(x=>x.workoutId===w.id).notes,'Felt strong');
+ assert.equal(logged.logs.find(x=>x.workoutId===w.id).loggedBy,'client');
+ const revised=await server.changeData(coach,{...logBody,results:'3x8 at 22 kg'});
+ assert.equal(revised.logs.find(x=>x.workoutId===w.id).loggedBy,'coach');
+ const edit=await server.changeData(coach,{...workoutBody,workoutId:w.id,title:'Strength revised'});
+ assert.equal(edit.workouts.find(x=>x.id===w.id).title,'Strength revised');
+ const uploaded=await server.saveAttachment(squash,a.id,w.id,new File(['%PDF-1.4 test'],'results.pdf',{type:'application/pdf'}));
+ const attachment=uploaded.attachments.at(-1);assert.equal(attachment.uploadedBy,'client');assert.equal(attachment.workoutId,w.id);
+ assert.equal((await server.downloadAttachment(coach,a.id,attachment.id)).status,200);
+ await assert.rejects(()=>server.downloadAttachment({role:'client',profile:b},a.id,attachment.id),/Access denied/);
+ await assert.rejects(()=>server.changeData(squash,{action:'delete-workout',clientId:a.id,workoutId:w.id}),/Access denied/);
+ const deletedWorkout=await server.changeData(coach,{action:'delete-workout',clientId:a.id,workoutId:w.id});
+ assert.equal(deletedWorkout.workouts.find(x=>x.id===w.id).archived,true);
+ assert.equal(deletedWorkout.logs.find(x=>x.workoutId===w.id).results,'3x8 at 22 kg');
+ await assert.rejects(()=>server.changeData(squash,logBody),/Workout not found/);
+ await assert.rejects(()=>server.saveAttachment(squash,a.id,w.id,new File(['%PDF-1.4 test'],'later.pdf')),/Workout not found/);
+ await server.changeData(coach,{action:'archive-workout',clientId:a.id,workoutId:w.id,archived:false});
+ const online=await server.createClient(coach,{name:'Online test',email:'online@example.test',service:'online',weeks:4,startDate:types.portalDate()});
+ const onlinePackage=await server.changeData(coach,{action:'squash-package',clientId:online.id,name:'Online training',sessions:12,fee:'35000',startDate:types.portalDate()});
+ const onlinePaid=await server.confirmSquashPayment(coach,{action:'squash-mark-paid',clientId:online.id,packageId:onlinePackage.squashPackages[0].id,method:'Cash',requestId:randomUUID()});
+ assert.equal(types.squashStats(onlinePaid.data).due,0);
+ const onlineWorkout=await server.changeData(coach,{...workoutBody,clientId:online.id});
+ assert.equal(onlineWorkout.workouts.length,1);
+ // Existing saved legacy travel amount must not override the new location-dependent pricing.
+ const pricing=require('../src/lib/coaching.ts'),settings=pricing.parseCoachingSettings({...pricing.defaultCoaching,HavelocksVenueFee:undefined,CRVenueFee:undefined,OtherVenueFee:undefined,TravelPerDay:'300'});
+ const pkg=pricing.getPackages(settings).find(p=>p.key==='foundation');
+ assert.deepEqual(['havelocks','cr','other'].map(v=>pricing.venuePackageFee(settings,pkg,v)),[28000,29200,30400]);
+ assert.equal(pricing.venuePackageFee(settings,pkg,'other',2),29200);
+ assert.equal(pricing.parseCoachingSettings({...settings,HavelocksVenueFee:'0'}).HavelocksVenueFee,'0');
+ const booking=require('../src/app/api/coaching/route.ts'),future=pricing.localDate(new Date(Date.now()+86400000*3));
+ for(const [i,venue] of ['havelocks','cr','other'].entries()){
+  const payload={name:'Test booking',email:'booking'+i+'@example.test',court:'Test court',date:future,time:'09:00',package:pkg.key,terms:true,fee:pkg.fee,venue,total:pricing.venuePackageFee(settings,pkg,venue)};
+  const postBooking=b=>booking.POST(new Request('https://tuwinh.com/api/coaching',{method:'POST',body:JSON.stringify(b)}));
+  assert.equal((await postBooking({...payload,total:1})).status,409);
+  const response=await postBooking(payload);assert.equal(response.status,201);
+  const saved=JSON.parse([...docs.entries()].filter(([key])=>key.startsWith('inquiries/')).at(-1)[1].value);
+  assert.equal(saved.total,payload.total);assert.equal(saved.venue,venue);
+  assert.match(sent.at(-1).text,/Estimated venue-inclusive package total/);
+ }
+ console.log('PASS: receipt, safe delete and restore regression; individual workout assign/edit/log/delete/restore, notes, client/coach result permissions and private upload; online financial ledger; court-specific quotes and tamper rejection.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useState,useRef,type FormEvent} from 'react';
-import {defaultCoaching,getPackages,parseCoachingSettings} from '@/lib/coaching';
+import {defaultCoaching,getPackages,parseCoachingSettings,courtVenues,venuePackageFee,type CourtVenue} from '@/lib/coaching';
 import {ledgerMoney,portalDate,squashPackageStats,squashStats,type ClientData,type ClientProfile,type SquashPayment,type SquashPackage,type SquashSession} from '@/lib/portal-types';
 import {receiptNumber,whatsAppReceiptUrl} from '@/lib/payment-receipt';
 const field='mt-1.5 w-full rounded-lg border border-white/15 bg-[#0d1723] px-3 py-2.5 text-white outline-none focus:border-cyan-accent [color-scheme:dark]';
@@ -13,14 +13,19 @@ function Label({children}:{children:React.ReactNode}){return <label className="b
 function Metric({label,value}:{label:string;value:string|number}){return <div className="rounded-xl border border-white/10 bg-[#101923] p-4"><p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</p><p className="mt-2 break-words text-xl font-black text-white sm:text-2xl">{value}</p></div>;}
 function PackageForm({p,busy,mutate}:{p?:SquashPackage;busy:boolean;mutate:Mutate}){
  const [settings,setSettings]=useState(defaultCoaching),[name,setName]=useState(p?.name||''),[sessions,setSessions]=useState(String(p?.sessions||1)),[fee,setFee]=useState(p?String(p.feeMinor/100):'');
- const [preset,setPreset]=useState('custom');
- useEffect(()=>{if(p)return;let active=true;fetch('/api/coaching',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(r=>{const s=parseCoachingSettings(r?.settings);if(active&&s)setSettings(s);}).catch(()=>{});return()=>{active=false;};},[p]);
- const packages=getPackages(settings);
- return <form className="mt-4 space-y-3" onSubmit={e=>{e.preventDefault();mutate('squash-package',{...values(e),packageId:p?.id||''},p?'Package updated.':'Squash package added.');}}>
- {!p&&<Label>Package preset (optional)<select className={field} value={preset} onChange={e=>{setPreset(e.target.value);const selected=packages.find(x=>x.key===e.target.value);if(selected){setName(selected.program==='adult'?'Adult recreational · '+selected.name:selected.name);setSessions(String(selected.sessions));setFee(String(selected.fee));}}}><option value="custom">Custom package</option>{packages.map(x=><option key={x.key} value={x.key}>{x.program==='adult'?'Adult · ':''}{x.name} · {x.sessions} session{x.sessions===1?'':'s'} · {ledgerMoney(x.fee*100)}</option>)}</select></Label>}
+ const [preset,setPreset]=useState('custom'),[venue,setVenue]=useState<CourtVenue>('havelocks'),[days,setDays]=useState(1),[ratesReady,setRatesReady]=useState(false);
+ useEffect(()=>{if(p)return;let active=true;fetch('/api/coaching',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(r=>{const s=parseCoachingSettings(r?.settings);if(active&&s){setSettings(s);setRatesReady(true);}}).catch(()=>{});return()=>{active=false;};},[p]);
+ const packages=[...getPackages(settings).map(x=>({...x,courtBased:true})),...([1,4,8] as const).map((n,i)=>({key:'strength-'+n,name:'Strength & conditioning — '+n+' session'+(n===1?'':'s'),sessions:n,fee:Number([settings.StrengthSingleFee,settings.StrengthFourFee,settings.StrengthEightFee][i]),courtBased:false,program:'strength'})),...([4,8,12] as const).map((n,i)=>({key:'online-'+n,name:'Online coaching — '+n+' weeks',sessions:n*3,fee:Number([settings.OnlineFourFee,settings.OnlineEightFee,settings.OnlineTwelveFee][i]),courtBased:false,program:'online'}))];
+ const selected=packages.find(x=>x.key===preset);
+ function selectPreset(key:string){setPreset(key);const x=packages.find(v=>v.key===key);if(x){setName(x.program==='adult'?'Adult recreational · '+x.name:x.name);setSessions(String(x.sessions));setDays(x.sessions);setFee(String(x.courtBased?venuePackageFee(settings,x,venue):x.fee));}}
+ function priceCourt(next:CourtVenue,nextDays:number){setVenue(next);setDays(nextDays);if(selected?.courtBased)setFee(String(venuePackageFee(settings,selected,next,nextDays)));}
+ return <form className="mt-4 space-y-3" onSubmit={e=>{e.preventDefault();mutate('squash-package',{...values(e),packageId:p?.id||''},p?'Package updated.':'Coaching package added.');}}>
+ {!p&&<Label>Package preset (optional)<select className={field} value={preset} onChange={e=>selectPreset(e.target.value)}><option value="custom">Custom package</option>{ratesReady&&packages.map(x=><option key={x.key} value={x.key}>{x.program==='adult'?'Adult · ':''}{x.name} · {x.sessions} session{x.sessions===1?'':'s'}</option>)}</select></Label>}
+ {!p&&!ratesReady&&<p className="text-xs text-slate-400">Fetching package rates. You can enter an agreed custom fee manually.</p>}
+ {!p&&selected?.courtBased&&<div className="grid gap-3 sm:grid-cols-2"><Label>Court location<select className={field} value={venue} onChange={e=>priceCourt(e.target.value as CourtVenue,days)}>{courtVenues.map(c=><option key={c.key} value={c.key}>{c.label}</option>)}</select></Label><Label>Coaching days<input className={field} type="number" min={1} max={selected.sessions} value={days} onChange={e=>priceCourt(venue,Math.max(1,Math.min(selected.sessions,Number(e.target.value)||1)))}/></Label></div>}
  <Label>Package name<input className={field} name="name" value={name} onChange={e=>setName(e.target.value)} required maxLength={120} placeholder="e.g. Junior coaching — 4 sessions"/></Label>
- <div className="grid gap-3 sm:grid-cols-3"><Label>Sessions<input className={field} name="sessions" type="number" min={1} max={100} value={sessions} onChange={e=>setSessions(e.target.value)} required/></Label><Label>Agreed total (LKR)<input className={field} name="fee" type="number" min="0" max="9999999" step=".01" value={fee} onChange={e=>setFee(e.target.value)} required/></Label><Label>Start date<input className={field} name="startDate" type="date" defaultValue={p?.startDate||portalDate()} required/></Label></div>
- <p className="text-xs text-slate-400">Enter the actual agreed fee, including any agreed extras. Court charges and travel are not added automatically.</p>
+ <div className="grid gap-3 sm:grid-cols-3"><Label>Sessions<input className={field} name="sessions" type="number" min={1} max={100} value={sessions} onChange={e=>{setSessions(e.target.value);setPreset('custom');}} required/></Label><Label>Agreed total (LKR)<input className={field} name="fee" type="number" min="0" max="9999999" step=".01" value={fee} onChange={e=>setFee(e.target.value)} required/></Label><Label>Start date<input className={field} name="startDate" type="date" defaultValue={p?.startDate||portalDate()} required/></Label></div>
+ <p className="text-xs text-slate-400">Confirm the agreed package total before saving. Court rental, where applicable, is separate.</p>
  <button className={primary} type="submit" disabled={busy}>{p?'Save package':'Add package'}</button>
  </form>;
 }
@@ -64,7 +69,7 @@ function PackageCard({p,data,client,coach,busy,mutate}:{p:SquashPackage;data:Cli
  }
  function change(session:SquashSession,status:SquashSession['status']){mutate('squash-session',{packageId:p.id,sessionId:session.id,date:session.date,time:session.time,notes:session.notes,status},status==='completed'?'Session marked complete.':'Session status updated.');}
  return <article className={panel+' space-y-5'}>
- <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold text-cyan-accent">Started {p.startDate}</p><h3 className="mt-1 break-words text-xl font-black">{p.name}</h3><p className="mt-1 text-sm text-slate-400">{p.sessions} session{p.sessions===1?'':'s'} · 60 minutes each · {ledgerMoney(p.feeMinor)}</p></div><span className={'rounded-full px-3 py-1 text-xs font-bold '+(s.due?'bg-amber-400/15 text-amber-200':'bg-emerald-400/15 text-emerald-200')}>{s.status}</span></div>
+ <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold text-cyan-accent">Started {p.startDate}</p><h3 className="mt-1 break-words text-xl font-black">{p.name}</h3><p className="mt-1 text-sm text-slate-400">{p.sessions} session{p.sessions===1?'':'s'} · {ledgerMoney(p.feeMinor)}</p></div><span className={'rounded-full px-3 py-1 text-xs font-bold '+(s.due?'bg-amber-400/15 text-amber-200':'bg-emerald-400/15 text-emerald-200')}>{s.status}</span></div>
  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4"><Metric label="Completed" value={s.completed+'/'+p.sessions}/><Metric label="Remaining" value={s.remaining}/><Metric label="Paid" value={ledgerMoney(s.paid)}/><Metric label="Outstanding" value={ledgerMoney(s.due)}/></div>
  <div className="h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Sessions completed" aria-valuenow={s.completed} aria-valuemin={0} aria-valuemax={p.sessions}><div className="h-full rounded-full bg-cyan-accent" style={{width:(s.completed/p.sessions*100)+'%'}}/></div>
  {coach&&<div className="space-y-3"><details><summary className="cursor-pointer text-sm font-bold text-cyan-accent">Edit package details</summary><PackageForm key={p.id+p.name+p.sessions+p.feeMinor+p.startDate} p={p} busy={busy} mutate={mutate}/></details>
@@ -80,10 +85,10 @@ function PackageCard({p,data,client,coach,busy,mutate}:{p:SquashPackage;data:Cli
 }
 export default function SquashLedger({data,client,coach,busy,mutate}:{data:ClientData;client:ClientProfile;coach:boolean;busy:boolean;mutate:Mutate}){
  const s=squashStats(data);
- return <section className="space-y-4"><div><h3 className="text-xl font-black">Squash sessions & payments</h3><p className="mt-1 text-sm text-slate-400">{coach?'Manage packages, attendance and funds received.':'Your purchased sessions, attendance and payments recorded by your coach.'}</p></div>
+ return <section className="space-y-4"><div><h3 className="text-xl font-black">Packages & payments</h3><p className="mt-1 text-sm text-slate-400">{coach?'Manage packages, attendance and funds received.':'Your assigned packages, sessions and payments recorded by your coach.'}</p></div>
  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4"><Metric label="Sessions completed" value={s.completed+'/'+s.total}/><Metric label="Sessions remaining" value={s.remaining}/><Metric label="Total paid" value={ledgerMoney(s.paid)}/><Metric label="Total outstanding" value={ledgerMoney(s.due)}/></div>
- {coach&&<details className={panel} open={data.squashPackages.length===0||undefined}><summary className="cursor-pointer text-lg font-bold">Add squash package</summary><PackageForm key={data.squashPackages.length} busy={busy} mutate={mutate}/></details>}
- {data.squashPackages.length===0&&<p className="text-sm text-slate-400">{coach?'Assign a package to begin tracking this client.':'Your coach has not added any squash packages yet.'}</p>}
+ {coach&&<details className={panel} open={data.squashPackages.length===0||undefined}><summary className="cursor-pointer text-lg font-bold">Add coaching package</summary><PackageForm key={data.squashPackages.length} busy={busy} mutate={mutate}/></details>}
+ {data.squashPackages.length===0&&<p className="text-sm text-slate-400">{coach?'Assign a package to begin tracking this client.':'Your coach has not added any packages yet.'}</p>}
  {[...data.squashPackages].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(p=><PackageCard key={p.id} p={p} data={data} client={client} coach={coach} busy={busy} mutate={mutate}/>)}
  </section>;
 }

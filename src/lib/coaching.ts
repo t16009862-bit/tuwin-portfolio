@@ -3,6 +3,9 @@ export const defaultCoaching = {
   "FoundationFee": "28000",
   "CompleteFee": "52000",
   "TravelPerDay": "600",
+  "HavelocksVenueFee": "0",
+  "CRVenueFee": "300",
+  "OtherVenueFee": "600",
   "FirstServeDescription": "Grip, ready position, rules, scoring, basic strokes and guided rallies.",
   "FoundationDescription": "Straight drives, footwork, T-position recovery, serve and return, and controlled rallies.",
   "CompleteDescription": "Stroke development, movement, shot control, tactics, guided match play and final assessment with feedback.",
@@ -58,6 +61,17 @@ export function getPackages(settings: CoachingSettings): CoachingPackage[] {
     ...makeJunior('junior-sparring', Number(settings.JuniorSparringFee), 'Junior Sparring', [settings.JuniorSparring1Focus, settings.JuniorSparring4Focus, settings.JuniorSparring8Focus], [keys[6], keys[7], keys[8]], [Number(settings.JuniorSparring4Fee), Number(settings.JuniorSparring8Fee)])
   ];
 }
+// Venue-inclusive package estimates; each booked coaching day is charged only once.
+export const courtVenues = [{key:'havelocks',label:'Havelocks'},{key:'cr',label:'CR & FC'},{key:'other',label:'Other court'}] as const;
+export type CourtVenue = typeof courtVenues[number]['key'];
+export const validCourtVenue = (v:unknown):v is CourtVenue => courtVenues.some(x=>x.key===v);
+export function venueDailyFee(settings:CoachingSettings,venue:CourtVenue):number{
+  return Number(venue==='havelocks'?settings.HavelocksVenueFee:venue==='cr'?settings.CRVenueFee:settings.OtherVenueFee);
+}
+export function venuePackageFee(settings:CoachingSettings,pkg:{fee:number;sessions:number},venue:CourtVenue,days=pkg.sessions):number{
+  return pkg.fee+venueDailyFee(settings,venue)*days;
+}
+export const venueLabel=(venue:CourtVenue)=>courtVenues.find(x=>x.key===venue)!.label;
 export const money = (n: number) => 'LKR ' + n.toLocaleString('en-LK');
 export const localDate = (date: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 export function parseCoachingSettings(value: unknown): CoachingSettings | null {
@@ -65,9 +79,9 @@ export function parseCoachingSettings(value: unknown): CoachingSettings | null {
   const data = value as Record<string, unknown>;
   const out = { ...defaultCoaching };
   for (const key of Object.keys(defaultCoaching) as (keyof CoachingSettings)[]) {
-    const str = String(data[key] ?? ((key.startsWith('Bank') || key.startsWith('Junior') || key.startsWith('Strength') || key.startsWith('Online') || key === 'HeroPhotoURL' || key === 'EliteExperience') ? defaultCoaching[key] : '')).trim();
+    const str = String(data[key] ?? ((key.endsWith('VenueFee') || key.startsWith('Bank') || key.startsWith('Junior') || key.startsWith('Strength') || key.startsWith('Online') || key === 'HeroPhotoURL' || key === 'EliteExperience') ? defaultCoaching[key] : '')).trim();
     if (key.endsWith('Fee') || key === 'TravelPerDay') {
-      if (!/^\d{1,7}$/.test(str) || Number(str) < (key === 'TravelPerDay' ? 0 : 1)) return null;
+      if (!/^\d{1,7}$/.test(str) || Number(str) < (key === 'TravelPerDay' || key.endsWith('VenueFee') ? 0 : 1)) return null;
       out[key] = str;
     } else if (key === 'BankAccountNumber') {
       if (!/^\d{6,30}$/.test(str)) return null;
