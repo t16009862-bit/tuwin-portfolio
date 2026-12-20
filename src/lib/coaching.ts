@@ -16,6 +16,12 @@ export const defaultCoaching = {
   "JuniorSparringFee": "10000",
   "JuniorSparring4Fee": "37399",
   "JuniorSparring8Fee": "69399",
+  "StrengthSingleFee": "12000",
+  "StrengthFourFee": "45000",
+  "StrengthEightFee": "95000",
+  "OnlineFourFee": "35000",
+  "OnlineEightFee": "65000",
+  "OnlineTwelveFee": "100000",
   "JuniorProgramIntro": "An individualised, more detailed development pathway for young squash players, from building sound fundamentals to preparing for competitive match play. Each 60-minute session is tailored to the junior’s age, experience, ability and goals, with progressive drills, clear feedback and a focus on long-term development.",
   "JuniorExperience": "Tuwin previously ran a junior squash programme in Shanghai, China, alongside leading Egyptian squash coaches. His wider experience includes learning from Asian squash legend Ong Beng Hee, WSF Level 3 tutor and mentor Major S. Maniam, Indian squash legend Ritwik Bhattacharya, and men’s singles world champions Jonathon Power (1998) and Grégory Gaultier (2015).",
   "JuniorCoachingDescription": "Structured technical development: individual assessment, grip and swing mechanics, footwork and recovery to the T, movement and court positioning, serve and return, shot accuracy, consistency, tactical decision-making and age-appropriate progression. Sessions include constructive feedback and goals for continued improvement.",
@@ -59,7 +65,7 @@ export function parseCoachingSettings(value: unknown): CoachingSettings | null {
   const data = value as Record<string, unknown>;
   const out = { ...defaultCoaching };
   for (const key of Object.keys(defaultCoaching) as (keyof CoachingSettings)[]) {
-    const str = String(data[key] ?? ((key.startsWith('Bank') || key.startsWith('Junior') || key === 'HeroPhotoURL' || key === 'EliteExperience') ? defaultCoaching[key] : '')).trim();
+    const str = String(data[key] ?? ((key.startsWith('Bank') || key.startsWith('Junior') || key.startsWith('Strength') || key.startsWith('Online') || key === 'HeroPhotoURL' || key === 'EliteExperience') ? defaultCoaching[key] : '')).trim();
     if (key.endsWith('Fee') || key === 'TravelPerDay') {
       if (!/^\d{1,7}$/.test(str) || Number(str) < (key === 'TravelPerDay' ? 0 : 1)) return null;
       out[key] = str;

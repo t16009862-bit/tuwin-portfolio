@@ -1,0 +1,153 @@
+import 'server-only';
+import { get, put, del } from '@vercel/blob';
+import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
+import nodemailer from 'nodemailer';
+import { emptyClientData, normalizeEmail, validDate, type ClientProfile, type ClientData, type Workout, type WorkoutLog, type Attachment } from './portal-types';
+const OWNER='tuwinosanda@gmail.com';
+const root='coaching-portal-private/v1/';
+const options={access:'private' as const,useCache:false};
+export const COOKIE='__Host-th_portal';
+const SESSION_AGE=24*60*60;
+export class PortalError extends Error { constructor(message:string,public status=400){super(message);} }
+export type Identity = {role:'coach';email:string;name:string} | {role:'client';profile:ClientProfile};
+type SessionRecord={role:'coach'|'client';clientId:string;version:number;expires:number};
+type CodeRecord={digest:string;expires:number;attempts:number;sentAt:number;hourStart:number;sent:number};
+const secret=()=>{const k=process.env.BLOB_READ_WRITE_TOKEN;if(!k)throw new PortalError('The portal is temporarily unavailable.',503);return k;};
+const digest=(s:string)=>createHmac('sha256',secret()).update('th-portal-v1:'+s).digest('hex');
+const equal=(a:string,b:string)=>/^[a-f0-9]{64}$/.test(a)&&/^[a-f0-9]{64}$/.test(b)&&timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'));
+const registryPath=root+'clients.json';
+const dataPath=(id:string)=>root+'clients/'+id+'/data.json';
+const filePath=(id:string,file:string)=>root+'clients/'+id+'/files/'+file;
+const idValid=(id:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id);
+async function read<T>(path:string,fallback:T){const r=await get(path,options);if(!r)return {value:fallback,etag:null as string|null};if(r.statusCode!==200)throw new PortalError('Could not load portal data.',503);return {value:await new Response(r.stream).json() as T,etag:r.blob.etag};}
+async function write<T>(path:string,value:T,etag:string|null) {return put(path,JSON.stringify(value),{access:'private',addRandomSuffix:false,contentType:'application/json',...(etag?{allowOverwrite:true,ifMatch:etag}:{allowOverwrite:false})});}
+async function update<T,R>(path:string,fallback:T,fn:(value:T)=>{value:T;result:R;changed?:boolean}):Promise<R>{
+  for(let i=0;i<5;i++){const prev=await read(path,fallback);const next=fn(prev.value);if(next.changed===false)return next.result;try{await write(path,next.value,prev.etag);return next.result;}catch{await new Promise(r=>setTimeout(r,30*(i+1)));}}
+  throw new PortalError('Could not save changes. Please retry.',503);
+}
+export const listClients=async()=> (await read<ClientProfile[]>(registryPath,[])).value;
+export const getClientData=async(id:string)=>(await read(dataPath(id),emptyClientData())).value;
+function codePath(email:string){return root+'codes/'+digest('email:'+email)+'.json';}
+function sessionPath(token:string){return root+'sessions/'+digest('session:'+token)+'.json';}
+const clean=(v:unknown,max:number)=>typeof v==='string'?v.trim().slice(0,max):'';
+const goodEmail=(s:string)=>s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+const blankCode:CodeRecord={digest:'',expires:0,attempts:0,sentAt:0,hourStart:0,sent:0};
+async function account(email:string){if(email===OWNER)return {role:'coach' as const,clientId:'',version:0};const c=(await listClients()).find(x=>x.email===email&&x.active);return c?{role:'client' as const,clientId:c.id,version:c.version}:null;}
+export async function sendCode(emailInput:string){
+  const email=normalizeEmail(emailInput);
+  if(!goodEmail(email))throw new PortalError('Enter a valid email address.');
+  const user=await account(email);if(!user)return;
+  const pass=process.env.GMAIL_APP_PASSWORD?.replace(/\s/g,'');if(!pass)throw new PortalError('Email login is temporarily unavailable.',503);
+  const now=Date.now(),code=String(randomInt(0,100000000)).padStart(8,'0');
+  const result=await update(codePath(email),blankCode,old=>{
+    const sameHour=now-old.hourStart<3600000;
+    if(now-old.sentAt<60000 || (sameHour&&old.sent>=5))return {value:old,result:false,changed:false};
+    return {value:{digest:digest('code:'+email+':'+code),expires:now+10*60000,attempts:0,sentAt:now,hourStart:sameHour?old.hourStart:now,sent:sameHour?old.sent+1:1},result:true};
+  });
+  if(!result)return;
+  try {
+    const smtp=nodemailer.createTransport({host:'smtp.gmail.com',port:465,secure:true,auth:{user:OWNER,pass},connectionTimeout:5000,greetingTimeout:5000,socketTimeout:10000});
+    await smtp.sendMail({from:{name:'Tuwin Herath Coaching',address:OWNER},to:email,subject:'Your private coaching portal sign-in code',text:'Your Tuwin Herath coaching portal sign-in code is: '+code+'\n\nIt expires in 10 minutes. Enter it only at https://tuwinh.com/coaching/portal. Never share this code. If you did not request it, ignore this email.'});
+  } catch {throw new PortalError('Could not send the sign-in code. Try again in a minute.',503);}
+}
+export async function verifyCode(emailInput:string,code:string){
+  const email=normalizeEmail(emailInput);if(!goodEmail(email)||!/^\d{8}$/.test(code))throw new PortalError('Invalid or expired sign-in code.',401);
+  const user=await account(email);if(!user)throw new PortalError('Invalid or expired sign-in code.',401);
+  const accepted=await update(codePath(email),blankCode,old=>{
+    if(old.expires<=Date.now()||old.attempts>=5||!old.digest)return {value:old,result:false,changed:false};
+    const ok=equal(old.digest,digest('code:'+email+':'+code));
+    return {value:{...old,attempts:old.attempts+1,...(ok?{digest:'',expires:0}:{})},result:ok};
+  });
+  if(!accepted)throw new PortalError('Invalid or expired sign-in code.',401);
+  const token=randomBytes(32).toString('hex');const record:SessionRecord={...user,expires:Date.now()+SESSION_AGE*1000};
+  await write(sessionPath(token),record,null);return token;
+}
+export function sessionToken(request:Request){return (request.headers.get('cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith(COOKIE+'='))?.slice(COOKIE.length+1)||'';}
+export const sessionCookie=(token:string)=>COOKIE+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+SESSION_AGE;
+export const clearCookie=COOKIE+'=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0';
+export async function identity(request:Request):Promise<Identity|null>{
+  const token=sessionToken(request);if(!/^[a-f0-9]{64}$/.test(token))return null;
+  const record=(await read<SessionRecord|null>(sessionPath(token),null)).value;
+  if(!record||record.expires<=Date.now())return null;
+  if(record.role==='coach')return {role:'coach',name:'Tuwin Herath',email:OWNER};
+  const c=(await listClients()).find(x=>x.id===record.clientId&&x.active&&x.version===record.version);
+  return c?{role:'client',profile:c}:null;
+}
+export async function logout(request:Request){const token=sessionToken(request);if(/^[a-f0-9]{64}$/.test(token))await del(sessionPath(token)).catch(()=>{});}
+export function requireOrigin(request:Request){
+  const origin=request.headers.get('origin');
+  if(origin!=='https://tuwinh.com'&&origin!=='https://www.tuwinh.com')throw new PortalError('Invalid request origin.',403);
+}
+export function requireCoach(user:Identity){if(user.role!=='coach')throw new PortalError('Access denied.',403);}
+export async function authorizeClient(user:Identity,raw:unknown){
+  const id=clean(raw,50);
+  if(!idValid(id)|| (user.role==='client'&&user.profile.id!==id))throw new PortalError('Access denied.',403);
+  const client=(await listClients()).find(c=>c.id===id);
+  if(!client)throw new PortalError('Client not found.',404);
+  return client;
+}
+function weeks(v:unknown):4|8|12{const n=Number(v);if(n!==4&&n!==8&&n!==12)throw new PortalError('Select a 4, 8 or 12-week programme.');return n;}
+function date(v:unknown){const s=clean(v,10);if(!validDate(s))throw new PortalError('Choose a valid date.');return s;}
+function required(v:unknown,max:number,label:string){const s=clean(v,max);if(!s)throw new PortalError(label+' is required.');return s;}
+export async function createClient(user:Identity,b:Record<string,unknown>){
+  requireCoach(user);const email=normalizeEmail(clean(b.email,254));if(!goodEmail(email)||email===OWNER)throw new PortalError('Enter a valid client email.');
+  const profile:ClientProfile={id:randomUUID(),email,name:required(b.name,100,'Name'),active:true,weeks:weeks(b.weeks),startDate:date(b.startDate),version:1};
+  return update<ClientProfile[],ClientProfile>(registryPath,[],rows=>{if(rows.some(c=>c.email===email))throw new PortalError('A client with this email already exists.',409);if(rows.length>=300)throw new PortalError('Client capacity reached.',409);return {value:[...rows,profile],result:profile};});
+}
+export async function updateClient(user:Identity,b:Record<string,unknown>){
+  requireCoach(user);const client=await authorizeClient(user,b.clientId);
+  return update<ClientProfile[],ClientProfile>(registryPath,[],rows=>{const old=rows.find(c=>c.id===client.id);if(!old)throw new PortalError('Client not found.',404);const active=typeof b.active==='boolean'?b.active:old.active;const next={...old,name:required(b.name,100,'Name'),weeks:weeks(b.weeks),startDate:date(b.startDate),active,version:active!==old.active?old.version+1:old.version};return {value:rows.map(c=>c.id===next.id?next:c),result:next};});
+}
+export async function changeData(user:Identity,b:Record<string,unknown>){
+  const client=await authorizeClient(user,b.clientId);const action=b.action;
+  return update<ClientData,ClientData>(dataPath(client.id),emptyClientData(),d=>{
+    if(action==='save-workout'){
+      requireCoach(user);const workoutId=clean(b.workoutId,50),old=d.workouts.find(w=>w.id===workoutId);
+      if(workoutId&&!old)throw new PortalError('Workout not found.',404);
+      if(!old&&d.workouts.length>=500)throw new PortalError('Workout capacity reached.');
+      const w:Workout={id:old?.id||randomUUID(),date:date(b.date),title:required(b.title,120,'Workout title'),details:required(b.details,10000,'Workout instructions'),archived:old?.archived||false};
+      d={...d,workouts:old?d.workouts.map(x=>x.id===w.id?w:x):[...d.workouts,w]};
+    } else if(action==='archive-workout'){
+      requireCoach(user);const w=d.workouts.find(x=>x.id===b.workoutId);if(!w)throw new PortalError('Workout not found.',404);
+      d={...d,workouts:d.workouts.map(x=>x.id===w.id?{...x,archived:b.archived===true}:x)};
+    } else if(action==='coach-notes'){
+      requireCoach(user);d={...d,coachNotes:clean(b.notes,10000)};
+    } else if(action==='log-workout'){
+      if(user.role!=='client')throw new PortalError('Only the client can submit workout results.',403);
+      const w=d.workouts.find(x=>x.id===b.workoutId&&!x.archived);if(!w)throw new PortalError('Workout not found.',404);
+      const status=b.status==='completed'?'completed':b.status==='skipped'?'skipped':null;const duration=Number(b.duration),effort=Number(b.effort);
+      if(!status||!Number.isInteger(duration)||duration<0||duration>240||(status==='completed'&&duration<1)||!Number.isInteger(effort)||effort<0||effort>10)throw new PortalError('Enter valid duration and effort (0–10).');
+      const log:WorkoutLog={workoutId:w.id,status,duration:status==='skipped'?0:duration,effort:status==='skipped'?0:effort,results:clean(b.results,8000),updatedAt:new Date().toISOString()};
+      d={...d,logs:[...d.logs.filter(l=>l.workoutId!==w.id),log]};
+    } else if(action==='check-in'){
+      if(user.role!=='client')throw new PortalError('Only the client can submit a check-in.',403);
+      const day=date(b.date),old=d.checkIns.find(c=>c.date===day);if(!old&&d.checkIns.length>=150)throw new PortalError('Check-in capacity reached.');
+      const entry={id:old?.id||randomUUID(),date:day,progress:required(b.progress,6000,'Progress notes'),goals:clean(b.goals,4000),feedback:old?.feedback||'',updatedAt:new Date().toISOString()};
+      d={...d,checkIns:[...d.checkIns.filter(c=>c.date!==day),entry]};
+    } else if(action==='feedback'){
+      requireCoach(user);const item=d.checkIns.find(x=>x.id===b.checkInId);if(!item)throw new PortalError('Check-in not found.',404);
+      d={...d,checkIns:d.checkIns.map(c=>c.id===item.id?{...c,feedback:clean(b.feedback,6000)}:c)};
+    } else throw new PortalError('Unknown action.');
+    return {value:d,result:d};
+  });
+}
+export async function saveAttachment(user:Identity,clientId:string,workoutId:string,file:File){
+  const client=await authorizeClient(user,clientId);const data=await getClientData(client.id);
+  if(workoutId&&!data.workouts.some(w=>w.id===workoutId&&!w.archived))throw new PortalError('Workout not found.',404);
+  if(!file.size||file.size>3*1024*1024)throw new PortalError('Choose a file up to 3 MB.');
+  if(data.attachments.length>=120)throw new PortalError('Upload capacity reached.');
+  const buffer=Buffer.from(await file.arrayBuffer());
+  const type=buffer.subarray(0,5).toString()==='%PDF-'?'application/pdf':buffer[0]===255&&buffer[1]===216&&buffer[2]===255?'image/jpeg':buffer.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))?'image/png':null;
+  if(!type)throw new PortalError('Upload a valid PDF, JPEG or PNG file.');
+  const id=randomUUID(),name=(file.name.replace(/[\x00-\x1f\x7f/\\]/g,'_').slice(0,100)||'file');
+  const attachment:Attachment={id,name,type,size:buffer.length,uploadedBy:user.role,workoutId,createdAt:new Date().toISOString()};
+  await put(filePath(client.id,id),buffer,{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:type});
+  try {return await update<ClientData,ClientData>(dataPath(client.id),emptyClientData(),d=>{if(d.attachments.length>=120)throw new PortalError('Upload capacity reached.');const next={...d,attachments:[...d.attachments,attachment]};return {value:next,result:next};});}catch(e){await del(filePath(client.id,id)).catch(()=>{});throw e;}
+}
+export async function downloadAttachment(user:Identity,id:string,fileId:string){
+  const client=await authorizeClient(user,id);if(!idValid(fileId))throw new PortalError('File not found.',404);
+  const data=await getClientData(client.id),file=data.attachments.find(x=>x.id===fileId);
+  if(!file)throw new PortalError('File not found.',404);
+  const blob=await get(filePath(client.id,fileId),options);if(blob?.statusCode!==200)throw new PortalError('File not found.',404);
+  return new Response(blob.stream,{headers:{'Content-Type':file.type,'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(file.name),'X-Content-Type-Options':'nosniff','Cache-Control':'private, no-store','Content-Security-Policy':"default-src 'none'"}});
+}
