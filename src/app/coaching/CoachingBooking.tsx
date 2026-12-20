@@ -24,7 +24,17 @@ export default function CoachingBooking() {
       }).catch(() => setReady(false)).finally(() => setLoaded(true));
   }, []);
   const packages = getPackages(settings), travel = Number(settings.TravelPerDay);
+  const adult = packages.filter(p => p.program === 'adult');
+  const juniorGroups = [
+    { program: 'junior-coaching', label: 'Junior coaching', description: settings.JuniorCoachingDescription },
+    { program: 'junior-sparring', label: 'Junior sparring', description: settings.JuniorSparringDescription }
+  ] as const;
+  const discount = (sessions: number) => {
+    const option = adult.find(p => p.sessions === sessions);
+    return option ? ((1 - option.fee / (adult[0].fee * sessions)) * 100).toFixed(2) : '0';
+  };
   const pkg = packages.find(p => p.key === selected) ?? packages[0];
+  const isJunior = pkg.program !== 'adult';
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); if (busy || !ready) return;
@@ -32,7 +42,7 @@ export default function CoachingBooking() {
     const form = e.currentTarget, data = new FormData(form);
     try {
       const res = await fetch('/api/coaching', { method: 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify({
-        ...Object.fromEntries(data), package: selected, terms: data.get('terms') === 'on', fee: pkg.fee, travelPerDay: travel
+        ...Object.fromEntries(data), package: selected, terms: data.get('terms') === 'on', guardianConsent: data.get('guardianConsent') === 'on', fee: pkg.fee, travelPerDay: travel
       }) });
       const result = await res.json();
       if (!res.ok || !result.success) throw Error(result.error || 'Could not submit. Please try again.');
@@ -48,10 +58,10 @@ export default function CoachingBooking() {
   return (
     <>
       <section aria-labelledby="rates">
-        <h2 id="rates" className="text-2xl font-black uppercase tracking-wide sm:text-3xl">Coaching packages</h2>
+        <h2 id="rates" className="text-2xl font-black uppercase tracking-wide sm:text-3xl">Adult recreational coaching packages</h2>
         <p className="mt-2 text-slate-300">All sessions are 60 minutes of private, one-to-one coaching.</p>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {packages.map(p => (
+          {adult.map(p => (
             <article className={'flex flex-col rounded-2xl border bg-white/5 p-6 ' + (selected === p.key ? 'border-cyan-accent' : 'border-white/15')} key={p.key}>
               <h3 className="text-xl font-bold">{p.name}</h3>
               <p className="mt-2 text-sm text-slate-300">{p.sessions} × 60-minute {p.sessions === 1 ? 'session' : 'sessions'}</p>
@@ -70,6 +80,42 @@ export default function CoachingBooking() {
         </div>
         <p className="mt-4 text-sm text-slate-300">Travel is {money(travel)} per coaching day, not per session. The client pays court rental separately. Total travel may differ if more than one session takes place on a single day.</p>
       </section>
+      <section id="junior-programme" aria-labelledby="junior-rates" className="mt-12 scroll-mt-8 border-t border-white/10 pt-10">
+        <div className="max-w-4xl">
+          <h2 id="junior-rates" className="text-2xl font-black uppercase tracking-wide sm:text-3xl">Junior squash development programme</h2>
+          <p className="mt-3 leading-relaxed text-slate-300">{settings.JuniorProgramIntro}</p>
+          <div className="mt-5 border-l-2 border-cyan-accent pl-4">
+            <h3 className="text-sm font-bold uppercase tracking-wider text-cyan-accent">International junior development experience</h3>
+            <p className="mt-2 leading-relaxed text-slate-300">{settings.JuniorExperience}</p>
+          </div>
+          <p className="mt-5 text-sm text-slate-300">Choose private technical coaching or focused sparring. The four- and eight-session packages use the same savings as adult recreational coaching: {discount(4)}% and {discount(8)}% respectively, rounded to the nearest rupee.</p>
+        </div>
+        <div className="mt-6 grid gap-5 lg:grid-cols-2">
+          {juniorGroups.map(group => (
+            <article key={group.program} className={'rounded-2xl border bg-white/5 p-5 sm:p-6 ' + (pkg.program === group.program ? 'border-cyan-accent' : 'border-white/15')}>
+              <h3 className="text-xl font-bold">{group.label}</h3>
+              <p className="mt-3 min-h-0 leading-relaxed text-slate-300">{group.description}</p>
+              <div className="mt-5 grid gap-3">
+                {packages.filter(p => p.program === group.program).map(p => (
+                  <div key={p.key} className={'rounded-xl border p-4 ' + (selected === p.key ? 'border-cyan-accent/80 bg-cyan-accent/5' : 'border-white/10 bg-[#111c2b]')}>
+                    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                      <div><h4 className="font-bold text-white">{p.sessions} × 60-minute {p.sessions === 1 ? 'session' : 'sessions'}</h4><p className="text-xs text-slate-400">{p.validity}</p></div>
+                      <p className="text-lg font-black text-cyan-accent">{money(p.fee)}</p>
+                    </div>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-300">{p.description}</p>
+                    <div className="mt-3 space-y-1 text-sm text-slate-300">
+                      <div className="flex justify-between gap-2"><span>Travel (one session/day)</span><span>{money(travel*p.sessions)}</span></div>
+                      <div className="flex justify-between gap-2 font-semibold text-white"><span>Estimated total</span><span>{money(p.fee+travel*p.sessions)}</span></div>
+                    </div>
+                    <a href="#booking" onClick={() => setSelected(p.key)} aria-label={'Request ' + p.name} className="mt-3 block rounded-full border border-cyan-accent py-2.5 text-center text-sm font-bold text-cyan-accent transition hover:bg-cyan-accent hover:text-black">{selected === p.key ? 'Request this package' : 'Select package'}</a>
+                  </div>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
+        <p className="mt-4 text-sm text-slate-300">Travel is {money(travel)} per coaching day. Court rental is paid separately by the client. A parent or guardian must request junior sessions; availability and suitability are confirmed by Tuwin before booking.</p>
+      </section>
       <section id="booking" className="mt-12 scroll-mt-8 grid gap-8 rounded-2xl border border-white/10 bg-white/5 p-5 sm:p-8 lg:grid-cols-[0.8fr_1.2fr]">
         <div>
           <h2 className="text-2xl font-black uppercase">Request your preferred time</h2>
@@ -78,7 +124,7 @@ export default function CoachingBooking() {
           <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-300">
             <li>Package fees are payable in advance once arrangements are confirmed.</li>
             <li>Cancel at least 24 hours before the session; late cancellations are chargeable.</li>
-            <li>Foundation: complete within 30 days. Complete: within 60 days.</li>
+            <li>Four-session packages: complete within 30 days. Eight-session packages: within 60 days.</li>
             <li>Session times are by mutual agreement. Twice-weekly training is recommended.</li>
           </ul>
           <p className="mt-5 text-sm text-slate-300">No payment is collected when sending a request.</p>
@@ -95,22 +141,24 @@ export default function CoachingBooking() {
           </div>
         </div>
         <form onSubmit={submit} className="space-y-4">
-          <label className="block text-sm font-semibold">Package<select className={inputClass+' mt-2'} value={selected} onChange={e=>setSelected(e.target.value as PackageKey)}>{packages.map(p=><option key={p.key} value={p.key}>{p.name} — {money(p.fee)}</option>)}</select></label>
+          <label className="block text-sm font-semibold">Package<select className={inputClass+' mt-2'} value={selected} onChange={e=>setSelected(e.target.value as PackageKey)}><optgroup label="Adult recreational coaching">{adult.map(p=><option key={p.key} value={p.key}>{p.name} — {money(p.fee)}</option>)}</optgroup>{juniorGroups.map(group=><optgroup key={group.program} label={group.label}>{packages.filter(p => p.program === group.program).map(p=><option key={p.key} value={p.key}>{p.name} — {money(p.fee)}</option>)}</optgroup>)}</select></label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm font-semibold">Preferred date<input className={inputClass+' mt-2'} name="date" type="date" min={today || undefined} required /></label>
             <label className="block text-sm font-semibold">Preferred start time<input className={inputClass+' mt-2'} name="time" type="time" required /></label>
           </div>
           <p className="text-xs text-slate-400">Times are in Sri Lanka time (UTC+05:30). Session duration: 60 minutes.</p>
-          <label className="block text-sm font-semibold">Full name<input className={inputClass+' mt-2'} name="name" autoComplete="name" maxLength={120} required /></label>
-          <label className="block text-sm font-semibold">Email address<input className={inputClass+' mt-2'} name="email" type="email" autoComplete="email" maxLength={254} required /></label>
-          <label className="block text-sm font-semibold">Phone / WhatsApp (optional)<input className={inputClass+' mt-2'} name="phone" type="tel" autoComplete="tel" maxLength={40} /></label>
+          {isJunior && <p className="rounded-lg border border-cyan-accent/30 p-3 text-sm text-slate-300">For junior sessions, please provide the parent or guardian’s contact details, not the child’s personal information.</p>}
+          <label className="block text-sm font-semibold">{isJunior ? "Parent / guardian full name" : "Full name"}<input className={inputClass+' mt-2'} name="name" autoComplete="name" maxLength={120} required /></label>
+          <label className="block text-sm font-semibold">{isJunior ? "Parent / guardian email" : "Email address"}<input className={inputClass+' mt-2'} name="email" type="email" autoComplete="email" maxLength={254} required /></label>
+          <label className="block text-sm font-semibold">{isJunior ? "Parent / guardian phone / WhatsApp (optional)" : "Phone / WhatsApp (optional)"}<input className={inputClass+' mt-2'} name="phone" type="tel" autoComplete="tel" maxLength={40} /></label>
           <label className="block text-sm font-semibold">Preferred court / location (optional)<input className={inputClass+' mt-2'} name="court" maxLength={160} placeholder="Court or area" /></label>
           <div className="hidden" aria-hidden="true"><label>Leave blank<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
           <div className="rounded-lg border border-white/10 p-4 text-sm text-slate-300">
-            <p>Coaching fee: <strong className="text-white">{money(pkg.fee)}</strong></p>
+            <p>{pkg.program === 'junior-sparring' ? 'Sparring fee' : 'Coaching fee'}: <strong className="text-white">{money(pkg.fee)}</strong></p>
             <p>Travel: {money(travel)} per coaching day</p>
             <p>Estimated total: <strong className="text-white">{money(pkg.fee+travel*pkg.sessions)}</strong> (one session per day; court rental separate)</p>
           </div>
+          {isJunior && <label className="flex items-start gap-3 text-sm text-slate-300"><input className="mt-1 size-4 accent-cyan-400" name="guardianConsent" type="checkbox" required />I am the junior player’s parent or guardian, or an authorised adult arranging the session.</label>}
           <label className="flex items-start gap-3 text-sm text-slate-300"><input className="mt-1 size-4 accent-cyan-400" name="terms" type="checkbox" required />I accept the booking terms and understand this is a request, not a confirmed booking. Tuwin may contact me using the details provided.</label>
           <button className="w-full rounded-full bg-cyan-accent px-5 py-4 text-sm font-black uppercase tracking-wider text-black hover:bg-white disabled:cursor-not-allowed disabled:opacity-50" disabled={busy || !ready} type="submit">{busy ? 'Sending…' : !loaded ? 'Loading booking form…' : 'Send booking request'}</button>
           {loaded && !ready && <p role="alert" className="text-sm text-orange-300">Online booking is temporarily unavailable. <a href="mailto:tuwinosanda@gmail.com?subject=Coaching%20request" className="underline">Email Tuwin directly.</a></p>}

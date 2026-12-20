@@ -6,7 +6,7 @@ import { getCoachingSettings } from '@/lib/coaching-server';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Private Squash Coaching | Tuwin Herath',
-  description: 'Private one-to-one squash coaching with professional PSA athlete and WSF Level 1 coach Tuwin Herath. Review coaching packages and request a preferred time.',
+  description: 'Private one-to-one squash coaching with professional PSA athlete and WSF Level 1 coach Tuwin Herath. Adult recreational and junior squash coaching and sparring packages; request a preferred time.',
   alternates: { canonical: '/coaching' },
 };
 export default async function CoachingPage() {
@@ -28,6 +28,7 @@ export default async function CoachingPage() {
               <p className="mt-2 max-w-xl text-base leading-relaxed text-slate-300">{settings.EliteExperience}</p>
             </div>
             <a href="#booking" className="mt-7 inline-flex rounded-full bg-cyan-accent px-7 py-3 text-sm font-bold uppercase tracking-wider text-black hover:bg-white">Request a session</a>
+            <a href="#junior-programme" className="mt-3 ml-0 inline-flex rounded-full border border-cyan-accent px-7 py-3 text-sm font-bold uppercase tracking-wider text-cyan-accent hover:bg-cyan-accent hover:text-black sm:ml-3">Junior programme</a>
           </div>
           <div className="overflow-hidden rounded-2xl border border-white/10">
             {/* eslint-disable-next-line @next/next/no-img-element */}

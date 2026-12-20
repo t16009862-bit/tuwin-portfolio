@@ -40,19 +40,21 @@ export async function POST(request: Request) {
   try { settings = await getCoachingSettings(); } catch { return error('Could not verify current coaching rates. Try again shortly.', 503); }
   const pkg = getPackages(settings).find(p => p.key === body.package);
   if (!pkg) return error('Choose one of the listed coaching packages.');
+  const isJunior = pkg.program !== 'adult';
+  if (isJunior && body.guardianConsent !== true) return error('Junior requests must be made by a parent, guardian, or authorised adult.');
   const travelPerDay = Number(settings.TravelPerDay);
   if (body.fee !== pkg.fee || body.travelPerDay !== travelPerDay) return error('Rates were updated. Refresh the page and review the new fees before requesting.', 409);
   const now = new Date();
   const receipt = createHmac('sha256', token).update(JSON.stringify([email, pkg.key, date, time])).digest('hex').slice(0,32);
   const pathname = 'inquiries/' + date + '/' + receipt + '.json';
-  const record = { source: 'coaching', receipt, name, email, phone, court, package: pkg.name, sessions: pkg.sessions, fee: pkg.fee, travelPerDay, start: start.toISOString(), end: end.toISOString(), timeZone: 'Asia/Colombo', status: 'pending', receivedAt: now.toISOString() };
+  const record = { source: 'coaching', receipt, name, email, phone, court, package: pkg.name, program: pkg.program, guardianRequest: isJunior, sessions: pkg.sessions, fee: pkg.fee, travelPerDay, start: start.toISOString(), end: end.toISOString(), timeZone: 'Asia/Colombo', status: 'pending', receivedAt: now.toISOString() };
   const total = pkg.fee + travelPerDay * pkg.sessions;
   const summary = [
     'PENDING COACHING REQUEST — not confirmed',
-    'Name: ' + name, 'Email: ' + email, 'Phone: ' + (phone || 'Not supplied'),
+    (isJunior ? 'Parent / guardian contact: ' : 'Name: ') + name, 'Email: ' + email, 'Phone: ' + (phone || 'Not supplied'),
     'Requested first session: ' + date + ' at ' + time + ' (Sri Lanka time, 60 minutes)',
-    'Preferred court: ' + (court || 'To be agreed'), 'Package: ' + pkg.name + ' (' + pkg.sessions + ' sessions)',
-    'Coaching fee: ' + money(pkg.fee), 'Travel per coaching day: ' + money(travelPerDay),
+    'Preferred court: ' + (court || 'To be agreed'), 'Package: ' + pkg.name + (isJunior ? '' : ' (' + pkg.sessions + ' sessions)'),
+    (pkg.program === 'junior-sparring' ? 'Sparring fee: ' : 'Coaching fee: ') + money(pkg.fee), 'Travel per coaching day: ' + money(travelPerDay),
     'Estimated total (one session per day): ' + money(total) + ' — court rental is separate and paid by client.',
     'Receipt: ' + receipt, 'Review the request, verify availability and respond to the client before confirming.'
   ].join('\n');
