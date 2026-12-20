@@ -198,7 +198,7 @@ export default function Home() {
           phoneNumbers: data.contact?.phoneNumbers?.length ? data.contact.phoneNumbers : prev.phoneNumbers,
         }));
         setCareerAchievements(data.careerAchievements ?? []);
-        if(data.settings) setSettings(data.settings);
+        if(data.settings) setSettings({ ...defaults, ...data.settings });
         setTimelineData(data.timelineData ?? []);
         setCompetencyPoints(data.competencyPoints ?? []);
         setTrainingHistory(data.trainingHistory ?? []);
@@ -1244,7 +1244,7 @@ export default function Home() {
         </section>
         )}
 
-        {testimonials.length > 0 && (
+        {(testimonials.length > 0 || settings.Recommendations.length > 0) && (
           <section id="testimonials" className="relative overflow-hidden border-b border-white/5 py-24">
             <div className="pointer-events-none absolute -right-28 top-6 h-72 w-72 rounded-full bg-cyan-accent/10 blur-3xl" />
             <div className="relative mx-auto max-w-5xl px-6">
@@ -1303,6 +1303,24 @@ export default function Home() {
                   </article>
                 ))}
               </div>
+              {settings.Recommendations.length > 0 && (
+                <div id="recommendations" className="mt-12">
+                  <h3 className="mb-6 text-xl font-extrabold uppercase tracking-tight text-white sm:text-2xl">Recommendation letters</h3>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {settings.Recommendations.map((letter) => (
+                      <article key={letter.LetterURL} className="glass-card-layered flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+                        <p className="text-xs font-bold uppercase tracking-wider text-cyan-accent">{letter.Date}</p>
+                        <h4 className="mt-2 text-lg font-extrabold text-white">{letter.Name}</h4>
+                        <p className="mt-1 text-sm leading-relaxed text-slate-400">{letter.Credentials}</p>
+                        <blockquote className="my-5 flex-1 text-sm leading-relaxed text-slate-200">&ldquo;{letter.Quote}&rdquo;</blockquote>
+                        <a href={letter.LetterURL} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center gap-2 rounded-lg border border-cyan-accent/30 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-cyan-accent transition hover:border-cyan-accent hover:bg-cyan-accent/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-accent">
+                          {letter.Format === 'Redacted letter' ? 'View recommendation' : 'View letter excerpt'} · PDF
+                        </a>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </section>
         )}
