@@ -1,0 +1,111 @@
+'use client';
+import { useEffect, useState, type FormEvent } from 'react';
+import { defaultCoaching, getPackages, localDate, money, parseCoachingSettings, type PackageKey } from '@/lib/coaching';
+
+const inputClass = 'w-full rounded-lg border border-white/20 bg-[#111c2b] px-3 py-3 text-white outline-none focus:border-cyan-accent [color-scheme:dark]';
+export default function CoachingBooking() {
+  const [settings, setSettings] = useState(defaultCoaching);
+  const [ready, setReady] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [selected, setSelected] = useState<PackageKey>('first-serve');
+  const [status, setStatus] = useState('');
+  const [successful, setSuccessful] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [today, setToday] = useState('');
+  useEffect(() => {
+    setToday(localDate(new Date()));
+    fetch('/api/coaching', { cache: 'no-store' })
+      .then(async res => {
+        if (!res.ok) throw Error();
+        const data = await res.json();
+        const next = parseCoachingSettings(data.settings);
+        if (!next) throw Error();
+        setSettings(next); setReady(data.ready === true);
+      }).catch(() => setReady(false)).finally(() => setLoaded(true));
+  }, []);
+  const packages = getPackages(settings), travel = Number(settings.TravelPerDay);
+  const pkg = packages.find(p => p.key === selected) ?? packages[0];
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault(); if (busy || !ready) return;
+    setBusy(true); setStatus('Submitting your request…'); setSuccessful(false);
+    const form = e.currentTarget, data = new FormData(form);
+    try {
+      const res = await fetch('/api/coaching', { method: 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify({
+        ...Object.fromEntries(data), package: selected, terms: data.get('terms') === 'on', fee: pkg.fee, travelPerDay: travel
+      }) });
+      const result = await res.json();
+      if (!res.ok || !result.success) throw Error(result.error || 'Could not submit. Please try again.');
+      setSuccessful(true); form.reset();
+      const receipt = result.receipt ? ' Reference: ' + result.receipt.slice(0,8).toUpperCase() + '.' : '';
+      setStatus(result.delivery === 'private-inbox'
+        ? 'Your request was saved, but the email notification could not be delivered. Please also email Tuwin directly.' + receipt
+        : result.delivery === 'already-received' ? 'This request is already recorded and awaiting review.' + receipt
+        : 'Your request has been sent to Tuwin for review. This is not a confirmed booking. He will contact you to arrange the session.' + receipt);
+    } catch (err) { setStatus(err instanceof Error ? err.message : 'Unable to send the request. Try again.'); }
+    finally { setBusy(false); }
+  }
+  return (
+    <>
+      <section aria-labelledby="rates">
+        <h2 id="rates" className="text-2xl font-black uppercase tracking-wide sm:text-3xl">Coaching packages</h2>
+        <p className="mt-2 text-slate-300">All sessions are 60 minutes of private, one-to-one coaching.</p>
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          {packages.map(p => (
+            <article className={'flex flex-col rounded-2xl border bg-white/5 p-6 ' + (selected === p.key ? 'border-cyan-accent' : 'border-white/15')} key={p.key}>
+              <h3 className="text-xl font-bold">{p.name}</h3>
+              <p className="mt-2 text-sm text-slate-300">{p.sessions} × 60-minute {p.sessions === 1 ? 'session' : 'sessions'}</p>
+              <p className="mt-4 text-3xl font-black text-cyan-accent">{money(p.fee)}</p>
+              <p className="text-sm text-slate-400">Coaching fee</p>
+              <p className="mt-4 flex-1 leading-relaxed text-slate-300">{p.description}</p>
+              <p className="mt-4 text-sm text-white">{p.validity}</p>
+              <div className="mt-4 border-t border-white/10 pt-4 text-sm">
+                <div className="flex justify-between gap-2"><span>Travel (one session/day)</span><span>{money(travel*p.sessions)}</span></div>
+                <div className="mt-2 flex justify-between gap-2 font-bold"><span>Estimated total</span><span>{money(p.fee+travel*p.sessions)}</span></div>
+                <p className="mt-1 text-xs text-slate-400">Court rental not included</p>
+              </div>
+              <a href="#booking" onClick={() => setSelected(p.key)} className="mt-5 block rounded-full border border-cyan-accent py-3 text-center text-sm font-bold text-cyan-accent transition hover:bg-cyan-accent hover:text-black">{selected === p.key ? 'Request this package' : 'Select package'}</a>
+            </article>
+          ))}
+        </div>
+        <p className="mt-4 text-sm text-slate-300">Travel is {money(travel)} per coaching day, not per session. The client pays court rental separately. Total travel may differ if more than one session takes place on a single day.</p>
+      </section>
+      <section id="booking" className="mt-12 scroll-mt-8 grid gap-8 rounded-2xl border border-white/10 bg-white/5 p-5 sm:p-8 lg:grid-cols-[0.8fr_1.2fr]">
+        <div>
+          <h2 className="text-2xl font-black uppercase">Request your preferred time</h2>
+          <p className="mt-3 leading-relaxed text-slate-300">Choose a package and suggest a date and time for your first session. Tuwin will review availability and contact you before the booking is confirmed.</p>
+          <h3 className="mt-7 font-bold">Booking terms</h3>
+          <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-300">
+            <li>Package fees are payable in advance once arrangements are confirmed.</li>
+            <li>Cancel at least 24 hours before the session; late cancellations are chargeable.</li>
+            <li>Foundation: complete within 30 days. Complete: within 60 days.</li>
+            <li>Session times are by mutual agreement. Twice-weekly training is recommended.</li>
+          </ul>
+          <p className="mt-5 text-sm text-slate-300">No payment is collected when sending a request.</p>
+        </div>
+        <form onSubmit={submit} className="space-y-4">
+          <label className="block text-sm font-semibold">Package<select className={inputClass+' mt-2'} value={selected} onChange={e=>setSelected(e.target.value as PackageKey)}>{packages.map(p=><option key={p.key} value={p.key}>{p.name} — {money(p.fee)}</option>)}</select></label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-sm font-semibold">Preferred date<input className={inputClass+' mt-2'} name="date" type="date" min={today || undefined} required /></label>
+            <label className="block text-sm font-semibold">Preferred start time<input className={inputClass+' mt-2'} name="time" type="time" required /></label>
+          </div>
+          <p className="text-xs text-slate-400">Times are in Sri Lanka time (UTC+05:30). Session duration: 60 minutes.</p>
+          <label className="block text-sm font-semibold">Full name<input className={inputClass+' mt-2'} name="name" autoComplete="name" maxLength={120} required /></label>
+          <label className="block text-sm font-semibold">Email address<input className={inputClass+' mt-2'} name="email" type="email" autoComplete="email" maxLength={254} required /></label>
+          <label className="block text-sm font-semibold">Phone / WhatsApp (optional)<input className={inputClass+' mt-2'} name="phone" type="tel" autoComplete="tel" maxLength={40} /></label>
+          <label className="block text-sm font-semibold">Preferred court / location (optional)<input className={inputClass+' mt-2'} name="court" maxLength={160} placeholder="Court or area" /></label>
+          <div className="hidden" aria-hidden="true"><label>Leave blank<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
+          <div className="rounded-lg border border-white/10 p-4 text-sm text-slate-300">
+            <p>Coaching fee: <strong className="text-white">{money(pkg.fee)}</strong></p>
+            <p>Travel: {money(travel)} per coaching day</p>
+            <p>Estimated total: <strong className="text-white">{money(pkg.fee+travel*pkg.sessions)}</strong> (one session per day; court rental separate)</p>
+          </div>
+          <label className="flex items-start gap-3 text-sm text-slate-300"><input className="mt-1 size-4 accent-cyan-400" name="terms" type="checkbox" required />I accept the booking terms and understand this is a request, not a confirmed booking. Tuwin may contact me using the details provided.</label>
+          <button className="w-full rounded-full bg-cyan-accent px-5 py-4 text-sm font-black uppercase tracking-wider text-black hover:bg-white disabled:cursor-not-allowed disabled:opacity-50" disabled={busy || !ready} type="submit">{busy ? 'Sending…' : !loaded ? 'Loading booking form…' : 'Send booking request'}</button>
+          {loaded && !ready && <p role="alert" className="text-sm text-orange-300">Online booking is temporarily unavailable. <a href="mailto:tuwinosanda@gmail.com?subject=Coaching%20request" className="underline">Email Tuwin directly.</a></p>}
+          {status && <p role="status" aria-live="polite" className={'rounded-lg border p-4 text-sm ' + (successful ? 'border-cyan-400/40 text-cyan-200' : 'border-white/20 text-white')}>{status}</p>}
+        </form>
+      </section>
+    </>
+  );
+}
