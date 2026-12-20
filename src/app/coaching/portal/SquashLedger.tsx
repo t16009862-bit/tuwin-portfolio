@@ -1,7 +1,8 @@
 'use client';
-import {useEffect,useState,type FormEvent} from 'react';
+import {useEffect,useState,useRef,type FormEvent} from 'react';
 import {defaultCoaching,getPackages,parseCoachingSettings} from '@/lib/coaching';
-import {ledgerMoney,portalDate,squashPackageStats,squashStats,type ClientData,type SquashPackage,type SquashSession} from '@/lib/portal-types';
+import {ledgerMoney,portalDate,squashPackageStats,squashStats,type ClientData,type ClientProfile,type SquashPayment,type SquashPackage,type SquashSession} from '@/lib/portal-types';
+import {receiptNumber,whatsAppReceiptUrl} from '@/lib/payment-receipt';
 const field='mt-1.5 w-full rounded-lg border border-white/15 bg-[#0d1723] px-3 py-2.5 text-white outline-none focus:border-cyan-accent [color-scheme:dark]';
 const panel='rounded-2xl border border-white/10 bg-[#101923] p-5 sm:p-6';
 const primary='rounded-lg bg-cyan-accent px-4 py-2.5 text-sm font-bold text-black hover:bg-white disabled:opacity-50';
@@ -30,9 +31,37 @@ function SessionForm({p,s,busy,mutate}:{p:SquashPackage;s?:SquashSession;busy:bo
  <button className={primary} type="submit" disabled={busy}>{s?'Save session':'Record session'}</button>
  </form>;
 }
-function PackageCard({p,data,coach,busy,mutate}:{p:SquashPackage;data:ClientData;coach:boolean;busy:boolean;mutate:Mutate}){
+function PaymentReceiptControls({payment,client,coach,busy,mutate}:{payment:SquashPayment;client:ClientProfile;coach:boolean;busy:boolean;mutate:Mutate}){
+ const r=payment.receipt,wa=coach?whatsAppReceiptUrl(client.phone,payment):'';
+ const [expiredAttempt,setExpiredAttempt]=useState<string|null>(null);
+ useEffect(()=>{
+  if(r?.delivery!=='sending'||!r.attemptId||!r.attemptAt)return;
+  const timer=setTimeout(()=>setExpiredAttempt(r.attemptId!),Math.max(0,120000-(Date.now()-Date.parse(r.attemptAt))));
+  return()=>clearTimeout(timer);
+ },[r?.delivery,r?.attemptId,r?.attemptAt]);
+ const stale=r?.delivery==='sending'&&expiredAttempt===r.attemptId;
+ const status=!r?'Not issued':r.delivery==='sent'?'Email sent':r.delivery==='failed'?'Email failed':r.delivery==='unknown'||stale?'Delivery unconfirmed':r.delivery==='sending'?'Sending email':'Email pending';
+ return <div className="mt-3 flex flex-col gap-2 border-t border-white/10 pt-3">
+ {r&&<p className="break-all text-xs text-slate-400">Receipt: {receiptNumber(payment)}</p>}
+ {coach&&!payment.voided&&<p className={'text-xs font-semibold '+(r?.delivery==='sent'?'text-emerald-300':r?.delivery==='failed'||r?.delivery==='unknown'||stale?'text-amber-200':'text-slate-300')}>{status}</p>}
+ <div className="flex flex-wrap gap-2">
+ {r&&<a href={'/api/coaching/portal/receipt?client='+encodeURIComponent(client.id)+'&payment='+encodeURIComponent(payment.id)} target="_blank" rel="noopener noreferrer" className={secondary}>View receipt</a>}
+ {coach&&!payment.voided&&(!r||r.delivery==='pending'||r.delivery==='failed'||r.delivery==='unknown'||stale)&&<button type="button" className={secondary} disabled={busy} onClick={()=>{if(window.confirm((r?'Retry sending the existing payment receipt to ':'Email a receipt for this recorded payment to ')+client.email+'?'+(r?.delivery==='unknown'||stale?' The earlier email may already have arrived.':'')))mutate('squash-email-receipt',{paymentId:payment.id},'Receipt email requested.');}}>{r?'Retry email':'Email receipt'}</button>}
+ {coach&&wa&&<a href={wa} target="_blank" rel="noopener noreferrer" className={secondary}>Share via WhatsApp</a>}
+ </div>
+ {coach&&r&&!payment.voided&&!wa&&<p className="text-xs text-slate-400">Add the client’s international WhatsApp number in their profile to enable sharing.</p>}
+ </div>;
+}
+function PackageCard({p,data,client,coach,busy,mutate}:{p:SquashPackage;data:ClientData;client:ClientProfile;coach:boolean;busy:boolean;mutate:Mutate}){
  const s=squashPackageStats(data,p),sessions=data.squashSessions.filter(x=>x.packageId===p.id).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)),payments=data.squashPayments.filter(x=>x.packageId===p.id).sort((a,b)=>(b.date+b.createdAt).localeCompare(a.date+a.createdAt));
  const [method,setMethod]=useState('Bank transfer');
+ const request=useRef<{key:string;id:string}|null>(null);
+ function confirmPayment(action:string,body:Record<string,unknown>){
+  const payload={...body,packageId:p.id};
+  const key=JSON.stringify([action,payload]);
+  if(!request.current||request.current.key!==key||payments.some(x=>x.id===request.current?.id))request.current={key,id:crypto.randomUUID()};
+  mutate(action,{...payload,requestId:request.current.id},'Payment recorded.');
+ }
  function change(session:SquashSession,status:SquashSession['status']){mutate('squash-session',{packageId:p.id,sessionId:session.id,date:session.date,time:session.time,notes:session.notes,status},status==='completed'?'Session marked complete.':'Session status updated.');}
  return <article className={panel+' space-y-5'}>
  <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold text-cyan-accent">Started {p.startDate}</p><h3 className="mt-1 break-words text-xl font-black">{p.name}</h3><p className="mt-1 text-sm text-slate-400">{p.sessions} session{p.sessions===1?'':'s'} · 60 minutes each · {ledgerMoney(p.feeMinor)}</p></div><span className={'rounded-full px-3 py-1 text-xs font-bold '+(s.due?'bg-amber-400/15 text-amber-200':'bg-emerald-400/15 text-emerald-200')}>{s.status}</span></div>
@@ -44,16 +73,16 @@ function PackageCard({p,data,coach,busy,mutate}:{p:SquashPackage;data:ClientData
  {coach&&s.available>0&&<details className="mt-4"><summary className="cursor-pointer text-sm font-bold text-cyan-accent">Record a session</summary><SessionForm key={sessions.length} p={p} busy={busy} mutate={mutate}/><p className="mt-2 text-xs text-slate-400">This records attendance or an arranged session only. It does not reserve a calendar slot.</p></details>}
  </section>
  <section className="border-t border-white/10 pt-4"><h4 className="text-lg font-bold">Payment history</h4>
- {payments.length===0?<p className="mt-3 text-sm text-slate-400">No payments recorded yet.</p>:<div className="mt-3 space-y-2">{payments.map(x=><div key={x.id} className="rounded-xl border border-white/10 bg-[#0d1723] p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className={'font-bold '+(x.voided?'line-through text-slate-400':'text-white')}>{ledgerMoney(x.amountMinor)}</p><p className="text-xs text-slate-400">{x.date} · {x.method}{x.voided?' · Voided':''}</p></div>{coach&&!x.voided&&<button className={secondary} type="button" disabled={busy} onClick={()=>{if(window.confirm('Void this payment record? The outstanding balance will be recalculated.'))mutate('squash-void-payment',{packageId:p.id,paymentId:x.id},'Payment record voided.');}}>Void record</button>}</div>{x.reference&&<p className="mt-2 break-words text-sm text-slate-300">Reference: {x.reference}</p>}</div>)}</div>}
- {coach&&s.due>0&&<details className="mt-4"><summary className="cursor-pointer text-sm font-bold text-cyan-accent">Record payment / mark paid</summary><form key={payments.length+'-'+s.due} className="mt-3 space-y-3" onSubmit={e=>{e.preventDefault();mutate('squash-payment',{...values(e),packageId:p.id},'Payment recorded.');}}><div className="grid gap-3 sm:grid-cols-3"><Label>Amount received (LKR)<input className={field} name="amount" type="number" min=".01" step=".01" max={s.due/100} required defaultValue={s.due/100}/></Label><Label>Date received<input className={field} type="date" name="date" max={portalDate()} defaultValue={portalDate()} required/></Label><Label>Method<select className={field} name="method" value={method} onChange={e=>setMethod(e.target.value)}><option>Bank transfer</option><option>Cash</option><option>Other</option></select></Label></div><Label>Reference (optional)<input className={field} name="reference" maxLength={120} placeholder="Receipt or payment reference"/></Label><div className="flex flex-wrap gap-2"><button className={primary} type="submit" disabled={busy}>Record payment</button><button className={secondary} type="button" disabled={busy} onClick={()=>{if(window.confirm('Confirm receipt of '+ledgerMoney(s.due)+' today by '+method+'?'))mutate('squash-mark-paid',{packageId:p.id,method},'Package marked paid.');}}>Mark balance paid</button></div><p className="text-xs text-slate-400">Manual records of money already received. This does not charge the client.</p></form></details>}
+ {payments.length===0?<p className="mt-3 text-sm text-slate-400">No payments recorded yet.</p>:<div className="mt-3 space-y-2">{payments.map(x=><div key={x.id} className="rounded-xl border border-white/10 bg-[#0d1723] p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className={'font-bold '+(x.voided?'line-through text-slate-400':'text-white')}>{ledgerMoney(x.amountMinor)}</p><p className="text-xs text-slate-400">{x.date} · {x.method}{x.voided?' · Voided':''}</p></div>{coach&&!x.voided&&<button className={secondary} type="button" disabled={busy} onClick={()=>{if(window.confirm('Void this payment record? The outstanding balance will be recalculated.'))mutate('squash-void-payment',{packageId:p.id,paymentId:x.id},'Payment record voided.');}}>Void record</button>}</div>{x.reference&&<p className="mt-2 break-words text-sm text-slate-300">Reference: {x.reference}</p>}<PaymentReceiptControls payment={x} client={client} coach={coach} busy={busy} mutate={mutate}/></div>)}</div>}
+ {coach&&s.due>0&&<details className="mt-4"><summary className="cursor-pointer text-sm font-bold text-cyan-accent">Record payment / mark paid</summary><form key={payments.length+'-'+s.due} className="mt-3 space-y-3" onSubmit={e=>{e.preventDefault();const body=values(e);if(window.confirm('Confirm this payment has been received? A receipt will be emailed to '+client.email+'.'))confirmPayment('squash-payment',body);}}><div className="grid gap-3 sm:grid-cols-3"><Label>Amount received (LKR)<input className={field} name="amount" type="number" min=".01" step=".01" max={s.due/100} required defaultValue={s.due/100}/></Label><Label>Date received<input className={field} type="date" name="date" max={portalDate()} defaultValue={portalDate()} required/></Label><Label>Method<select className={field} name="method" value={method} onChange={e=>setMethod(e.target.value)}><option>Bank transfer</option><option>Cash</option><option>Other</option></select></Label></div><Label>Reference (optional)<input className={field} name="reference" maxLength={120} placeholder="Receipt or payment reference"/></Label><div className="flex flex-wrap gap-2"><button className={primary} type="submit" disabled={busy}>Record payment</button><button className={secondary} type="button" disabled={busy} onClick={()=>{if(window.confirm('Confirm receipt of '+ledgerMoney(s.due)+' today by '+method+'? A receipt will be emailed to '+client.email+'.'))confirmPayment('squash-mark-paid',{method});}}>Mark balance paid</button></div><p className="text-xs text-slate-400">Records money already received and automatically emails a receipt. This does not charge the client.</p></form></details>}
  </section></article>;
 }
-export default function SquashLedger({data,coach,busy,mutate}:{data:ClientData;coach:boolean;busy:boolean;mutate:Mutate}){
+export default function SquashLedger({data,client,coach,busy,mutate}:{data:ClientData;client:ClientProfile;coach:boolean;busy:boolean;mutate:Mutate}){
  const s=squashStats(data);
  return <section className="space-y-4"><div><h3 className="text-xl font-black">Squash sessions & payments</h3><p className="mt-1 text-sm text-slate-400">{coach?'Manage packages, attendance and funds received.':'Your purchased sessions, attendance and payments recorded by your coach.'}</p></div>
  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4"><Metric label="Sessions completed" value={s.completed+'/'+s.total}/><Metric label="Sessions remaining" value={s.remaining}/><Metric label="Total paid" value={ledgerMoney(s.paid)}/><Metric label="Total outstanding" value={ledgerMoney(s.due)}/></div>
  {coach&&<details className={panel} open={data.squashPackages.length===0||undefined}><summary className="cursor-pointer text-lg font-bold">Add squash package</summary><PackageForm key={data.squashPackages.length} busy={busy} mutate={mutate}/></details>}
  {data.squashPackages.length===0&&<p className="text-sm text-slate-400">{coach?'Assign a package to begin tracking this client.':'Your coach has not added any squash packages yet.'}</p>}
- {[...data.squashPackages].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(p=><PackageCard key={p.id} p={p} data={data} coach={coach} busy={busy} mutate={mutate}/>)}
+ {[...data.squashPackages].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(p=><PackageCard key={p.id} p={p} data={data} client={client} coach={coach} busy={busy} mutate={mutate}/>)}
  </section>;
 }

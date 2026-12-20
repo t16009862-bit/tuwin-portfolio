@@ -3,6 +3,7 @@ import { get, put, del } from '@vercel/blob';
 import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { emptyClientData, normalizeClientData, normalizeEmail, validDate, portalDate, clientService, hasSquash, squashPackageStats, type ClientService, type SessionStatus, type SquashPackage, type SquashSession, type SquashPayment, type ClientProfile, type ClientData, type Workout, type WorkoutLog, type Attachment } from './portal-types';
+import {receiptSnapshot, receiptNumber, receiptText, receiptHtml} from './payment-receipt';
 const OWNER='tuwinosanda@gmail.com';
 const root='coaching-portal-private/v1/';
 const options={access:'private' as const,useCache:false};
@@ -105,6 +106,7 @@ export async function changeData(user:Identity,b:Record<string,unknown>){
     d=normalizeClientData(d);
     if(typeof action==='string'&&action.startsWith('squash-')){
       requireCoach(user);if(!hasSquash(client))throw new PortalError('Enable squash coaching on the client profile first.');
+      if(action==='squash-payment'||action==='squash-mark-paid'||action==='squash-email-receipt')throw new PortalError('Use the payment confirmation flow.');
       d=changeSquashData(d,b);
     } else if(action==='save-workout'){
       requireCoach(user);const workoutId=clean(b.workoutId,50),old=d.workouts.find(w=>w.id===workoutId);
@@ -165,7 +167,7 @@ function amount(v:unknown,allowZero=false):number{
  return n;
 }
 function sessionStatus(v:unknown):SessionStatus{if(v==='scheduled'||v==='completed'||v==='cancelled')return v;throw new PortalError('Choose a session status.');}
-function changeSquashData(d:ClientData,b:Record<string,unknown>):ClientData{
+function changeSquashData(d:ClientData,b:Record<string,unknown>,paymentId?:string,requestFingerprint?:string):ClientData{
  const action=b.action,now=new Date().toISOString(),today=portalDate();
  if(action==='squash-package'){
    const old=b.packageId?d.squashPackages.find(p=>p.id===b.packageId):undefined;
@@ -201,13 +203,111 @@ function changeSquashData(d:ClientData,b:Record<string,unknown>):ClientData{
    if(day>today)throw new PortalError('Payment date cannot be in the future.');
    const method=required(b.method,40,'Payment method');
    if(!['Bank transfer','Cash','Other'].includes(method))throw new PortalError('Choose a payment method.');
-   const payment:SquashPayment={id:randomUUID(),packageId:p.id,amountMinor,date:day,method,reference:clean(b.reference,120),voided:false,createdAt:now};
+   const payment:SquashPayment={id:paymentId||randomUUID(),packageId:p.id,amountMinor,date:day,method,reference:clean(b.reference,120),voided:false,createdAt:now,requestFingerprint};
    return {...d,squashPayments:[...d.squashPayments,payment]};
  }
  if(action==='squash-void-payment'){
    const item=d.squashPayments.find(x=>x.id===b.paymentId&&x.packageId===p.id&&!x.voided);
    if(!item)throw new PortalError('Active payment not found.',404);
+   if(item.receipt?.delivery==='sending'&&Date.now()-Date.parse(item.receipt.attemptAt||'')<120000)throw new PortalError('Receipt delivery is in progress. Wait before voiding this payment.',409);
    return {...d,squashPayments:d.squashPayments.map(x=>x.id===item.id?{...x,voided:true,voidedAt:now}:x)};
  }
  throw new PortalError('Unknown squash action.');
+}
+
+// Record money received once, and only send a receipt after the ledger write succeeds.
+// Email delivery is deliberately separated from the conditional-write retry loop.
+export async function confirmSquashPayment(user:Identity,b:Record<string,unknown>){
+ requireCoach(user);
+ const client=await authorizeClient(user,b.clientId);
+ if(!hasSquash(client))throw new PortalError('Enable squash coaching on the client profile first.');
+ const id=b.requestId===undefined?randomUUID():clean(b.requestId,50);
+ if(!idValid(id))throw new PortalError('Invalid payment request.');
+ const fingerprint=digest(JSON.stringify([b.action,b.packageId,b.amount,b.date,b.method,b.reference]));
+ const saved=await update<ClientData,ClientData>(dataPath(client.id),emptyClientData(),raw=>{
+  const d=normalizeClientData(raw),existing=d.squashPayments.find(x=>x.id===id);
+  if(existing){
+   if(existing.requestFingerprint!==fingerprint)throw new PortalError('Payment request already used. Refresh to check the payment history.',409);
+   return {value:d,result:d,changed:false};
+  }
+  const recorded=changeSquashData(d,b,id,fingerprint);
+  const pkg=recorded.squashPackages.find(p=>p.id===b.packageId)!;
+  const receipt=receiptSnapshot(client,pkg,recorded);
+  const next={...recorded,squashPayments:recorded.squashPayments.map(p=>p.id===id?{...p,receipt}:p)};
+  return {value:next,result:next};
+ });
+ // If SMTP or the delivery-status write fails, the confirmed payment remains recorded.
+ try{return await deliverPaymentReceipt(client,id,false);}catch{return {data:saved,message:'Payment saved. Receipt delivery status could not be confirmed. Refresh and check before retrying.'};}
+}
+export async function emailSquashReceipt(user:Identity,b:Record<string,unknown>){
+ requireCoach(user);const client=await authorizeClient(user,b.clientId);
+ const id=clean(b.paymentId,50);if(!idValid(id))throw new PortalError('Invalid payment.');
+ return deliverPaymentReceipt(client,id,true);
+}
+async function deliverPaymentReceipt(client:ClientProfile,id:string,manual:boolean){
+ const path=dataPath(client.id),attemptId=randomUUID(),attemptAt=new Date().toISOString();
+ const current=await getClientData(client.id);
+ const existing=current.squashPayments.find(p=>p.id===id);
+ if(!existing)throw new PortalError('Payment not found.',404);
+ if(existing.voided)return {data:current,message:'This payment has been voided; no receipt was sent.'};
+ let claim:{payment:SquashPayment;message:string}|null;
+ try{
+  claim=await update<ClientData,{payment:SquashPayment;message:string}|null>(path,emptyClientData(),raw=>{
+   const d=normalizeClientData(raw),payment=d.squashPayments.find(p=>p.id===id);
+   if(!payment||payment.voided)return {value:d,result:null,changed:false};
+   const previous=payment.receipt;
+   if(previous?.delivery==='sent')return {value:d,result:{payment,message:'Receipt already emailed. You can view or share the same receipt.'},changed:false};
+   if(previous?.delivery==='sending'){
+    const age=Date.now()-Date.parse(previous.attemptAt||'');
+    if(age<120000)return {value:d,result:{payment,message:'Receipt email is being processed. Please wait.'},changed:false};
+    // A server interruption could have occurred after SMTP accepted the message.
+    // Require an explicit coach retry rather than automatically sending a duplicate.
+    if(!manual)return {value:d,result:{payment,message:'Payment recorded. Receipt delivery is uncertain; check the email status before retrying.'},changed:false};
+   }
+   if(previous&&(previous.delivery==='failed'||previous.delivery==='unknown')&&!manual)return {value:d,result:{payment,message:'Payment recorded. Receipt email was not confirmed; use the receipt retry option.'},changed:false};
+   const pkg=d.squashPackages.find(p=>p.id===payment.packageId);
+   if(!pkg)throw new PortalError('Package not found.',404);
+   const receipt={...(previous||receiptSnapshot(client,pkg,d)),delivery:'sending' as const,attemptId,attemptAt};
+   const updated={...payment,receipt};
+   return {value:{...d,squashPayments:d.squashPayments.map(p=>p.id===id?updated:p)},result:{payment:updated,message:''}};
+  });
+ }catch{
+  return {data:current,message:'Payment saved. Receipt delivery could not be started. Refresh and retry from payment history.'};
+ }
+ if(!claim)return {data:await getClientData(client.id),message:'This payment was voided; no receipt was sent.'};
+ if(claim.message)return {data:await getClientData(client.id),message:claim.message};
+ const payment=claim.payment,r=payment.receipt!;
+ let delivery:'sent'|'failed'|'unknown'='failed';
+ try{
+  const pass=process.env.GMAIL_APP_PASSWORD?.replace(/\s/g,'');
+  if(!pass)throw Error('Email service not configured');
+  const smtp=nodemailer.createTransport({host:'smtp.gmail.com',port:465,secure:true,auth:{user:OWNER,pass},connectionTimeout:5000,greetingTimeout:5000,socketTimeout:10000});
+  const info=await smtp.sendMail({from:{name:'Tuwin Herath Coaching',address:OWNER},to:client.email,replyTo:OWNER,subject:'Payment receipt | '+receiptNumber(payment),text:receiptText(payment,r),html:receiptHtml(payment,r),messageId:'<payment-'+payment.id+'@tuwinh.com>'});
+  delivery=info.accepted.some((address:unknown)=>typeof address==='string'&&address.toLowerCase()===client.email.toLowerCase())?'sent':'failed';
+ }catch(err){
+  // Timeouts or broken connections can be ambiguous. The coach can choose to retry.
+  const code=(err as {code?:string})?.code;
+  delivery=code==='ETIMEDOUT'||code==='ECONNECTION'||code==='ESOCKET'?'unknown':'failed';
+ }
+ try {
+  const data=await update<ClientData,ClientData>(path,emptyClientData(),raw=>{
+   const d=normalizeClientData(raw);
+   const p=d.squashPayments.find(x=>x.id===id);
+   if(p?.receipt?.attemptId!==attemptId)return {value:d,result:d,changed:false};
+   const receipt={...p.receipt,delivery,...(delivery==='sent'?{sentAt:new Date().toISOString()}:{})};
+   const next={...d,squashPayments:d.squashPayments.map(x=>x.id===id?{...x,receipt}:x)};
+   return {value:next,result:next};
+  });
+  return {data,message:delivery==='sent'?'Payment receipt emailed to the client.':delivery==='unknown'?'Payment saved. Receipt delivery is uncertain — check before retrying.':'Payment saved, but the receipt email failed. Use Retry email in payment history.'};
+ }catch{
+  // Do not return a failed-payment response after successful ledger persistence.
+  return {data:(await getClientData(client.id).catch(()=>current)),message:'Payment saved. Receipt delivery status could not be confirmed. Refresh and check before retrying.'};
+ }
+}
+export async function viewPaymentReceipt(user:Identity,clientId:unknown,paymentId:unknown){
+ const client=await authorizeClient(user,clientId),id=clean(paymentId,50);
+ if(!idValid(id))throw new PortalError('Receipt not found.',404);
+ const data=await getClientData(client.id),payment=data.squashPayments.find(p=>p.id===id);
+ if(!payment?.receipt)throw new PortalError('Receipt not found.',404);
+ return receiptHtml(payment,payment.receipt,true);
 }
