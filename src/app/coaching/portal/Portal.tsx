@@ -103,13 +103,16 @@ function Programme({client,data,coach,busy,mutate,editing,setEditing,upload}:{
  client:ClientProfile;data:ClientData;coach:boolean;busy:boolean;mutate:(a:string,b:Record<string,unknown>,n:string)=>Promise<boolean>;editing:Workout|null;setEditing:(w:Workout|null)=>void;upload:(e:FormEvent<HTMLFormElement>)=>void
 }){
  const active=data.workouts.filter(w=>!w.archived).map(w=>({w,p:decode(w)}))
- const plans=Array.from(new Set(active.flatMap(x=>x.p?[x.p.name]:[])))
+ const saved=active.flatMap(x=>x.p?[x.p.name]:[])
+ const fitness=['Strength & Conditioning','Online Coaching']
+ const options=clientService(client)==='online'?[...fitness,'Squash Coaching']:['Squash Coaching',...fitness]
+ const plans=Array.from(new Set([...saved,...(coach?[...data.squashPackages.map(pkg=>pkg.name),...options]:[])]))
  const [name,select]=useState(plans[0]||'')
  const [week,choose]=useState(1)
  const [creating,start]=useState(false)
  const [draft,setDraft]=useState('')
- const [weeks,length]=useState<number>(Math.max(1,...active.filter(x=>x.p?.name===name).map(x=>x.p!.weeks),plans.length?1:client.weeks||4))
- const [count,frequency]=useState(Math.max(plans.length?1:2,...active.filter(x=>x.p?.name===name).map(x=>x.p!.count)))
+ const [weeks,length]=useState<number>(Math.max(1,...active.filter(x=>x.p?.name===name).map(x=>x.p!.weeks),saved.length?1:client.weeks||4))
+ const [count,frequency]=useState(Math.max(saved.length?1:2,...active.filter(x=>x.p?.name===name).map(x=>x.p!.count)))
  const [slot,pick]=useState(0)
  const [rows,update]=useState<Move[]>([])
  const [issue,warn]=useState('')
@@ -124,7 +127,8 @@ function Programme({client,data,coach,busy,mutate,editing,setEditing,upload}:{
  function edit(i:number,w?:Workout){
  const p=w&&decode(w);if(w&&!p){select('');setDraft('Previous workouts '+w.date+' '+w.id.slice(0,4));choose(1)}pick(i);setEditing(w||null);start(true);update(p?.moves||[blankMove()]);warn('')
  }
- const date=new Date(client.startDate+'T00:00:00Z')
+ const startDate=data.squashPackages.find(pkg=>pkg.name===name)?.startDate||client.startDate||portalDate()
+ const date=new Date(startDate+'T00:00:00Z')
  date.setUTCDate(date.getUTCDate()+7*(week-1)+Math.floor(slot*7/size))
  const labels=tags(rows)
  return <section className="space-y-4">
@@ -134,19 +138,22 @@ function Programme({client,data,coach,busy,mutate,editing,setEditing,upload}:{
  {coach&&!name&&<Label>Programme name<input className={field} value={draft} placeholder="Squash foundations or full-body strength" maxLength={80} onChange={e=>setDraft(e.target.value)}/></Label>}
  {coach&&<div className="grid grid-cols-2 gap-3">{[['Weeks',weeks,length,52],['Workouts per week',count,frequency,14]].map(([label,value,set,max])=><Label key={String(label)}>{String(label)}<select className={field} value={Number(value)} onChange={e=>(set as (v:number)=>void)(+e.target.value)}>{Array.from({length:Number(max)},(_,i)=><option key={i}>{i+1}</option>)}</select></Label>)}</div>}
  {(name||coach)&&<div className="flex flex-wrap gap-2">{Array.from({length:total},(_,i)=><button key={i} aria-pressed={week===i+1} className={week===i+1?primary:secondary} onClick={()=>choose(i+1)}>Week {i+1}</button>)}</div>}
- {coach&&Array.from({length:size},(_,i)=>group.some(x=>x.p?.week===week&&x.p.slot===i)?null:<button key={i} className={secondary+' mr-2'} disabled={busy||!(name||draft.trim())||(!name&&plans.includes(draft.trim()))||week>weeks||i>=count} onClick={()=>edit(i)}>+ Workout {letter(i)}</button>)}
+ {coach&&Array.from({length:size},(_,i)=>group.some(x=>x.p?.week===week&&x.p.slot===i)?null:<button key={i} className={secondary+' mr-2'} disabled={busy} onClick={()=>{length(total);frequency(size);edit(i)}}>+ Workout {letter(i)}</button>)}
  {!coach&&!group.some(x=>x.p?.week===week)&&<p>No workouts assigned for this week.</p>}
  </div>}
  {coach&&creating&&<form className={panel+' space-y-4'} onSubmit={async e=>{
  e.preventDefault();const f=values(e)
+ if(!name&&!draft.trim())return warn('Enter a programme name.')
+ if(!name&&plans.some(n=>n.toLowerCase()===draft.trim().toLowerCase()))return warn('That programme already exists. Cancel and select it in the programme list.')
  const moves=rows.filter(m=>m.exercise.trim())
  const p:Plan={version:1,name:name||draft.trim(),weeks,count,week,slot,notes:String(f.notes),moves}
  const details=JSON.stringify(p).replace(/[^\x00-\x7F]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'))
  if(!moves.length&&!p.notes.trim())return warn('Add an exercise or instructions.')
  if(details.length>10000)return warn('Shorten the workout instructions before saving.')
- if(await mutate('save-workout',{workoutId:editing?.id,date:f.date,title:f.title,details},'Workout saved.')){select(p.name);setDraft('');close()}
+ if(await mutate('save-workout',{workoutId:editing?.id,date:f.date,title:f.title,details},'Workout saved.')){select(p.name);setDraft('');close()}else warn('Workout could not be saved. Your changes are still here. Check the message at the top of the page.')
  }}>
- <h3 className="font-bold">{name||draft} · Week {week} · Workout {letter(slot)}</h3>
+ <h3 className="font-bold">{name||draft||'New programme'} · Week {week} · Workout {letter(slot)}</h3>
+ {!name&&<Label>Programme name<input className={field} required maxLength={80} value={draft} onChange={e=>setDraft(e.target.value)}/></Label>}
  <Label>Workout title<input className={field} name="title" required maxLength={120} defaultValue={editing?.title||'Workout '+letter(slot)}/></Label>
  <Label>Scheduled date<input className={field} name="date" type="date" required defaultValue={editing?.date||date.toISOString().slice(0,10)}/></Label>
  {rows.map((m,i)=><fieldset key={i} className="space-y-3 rounded-xl border border-white/15 p-3">
