@@ -319,7 +319,7 @@ export default function MediaPress() {
                   Explore Tuwin’s 2027 competition and training plans, partnership options and what your brand can do with Tuwin on and off court.
                 </p>
                 <div className="flex flex-wrap justify-center gap-2 pt-1 md:justify-start">
-                  {['10-page PDF', 'Tournament plans', 'Partner benefits'].map((item) => (
+                  {['11-page PDF', 'Tournament plans', 'Partner benefits'].map((item) => (
                     <span
                       key={item}
                       className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-400"
