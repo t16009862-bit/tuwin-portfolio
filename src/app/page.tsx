@@ -485,6 +485,11 @@ export default function Home() {
               </Link>
             
             </div>
+            <div className="flex justify-center lg:justify-start pt-1">
+              <Link href="/coaching" className="inline-flex items-center justify-center rounded-full border border-cyan-accent/60 px-6 py-3 text-xs font-bold uppercase tracking-wider text-cyan-accent transition-colors hover:bg-cyan-accent hover:text-black">
+                Book Squash Coaching
+              </Link>
+            </div>
           </div>
 
           {/* Headshot/Action pose container */}
