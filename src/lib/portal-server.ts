@@ -2,7 +2,7 @@ import 'server-only';
 import { get, put, del } from '@vercel/blob';
 import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import nodemailer from 'nodemailer';
-import { emptyClientData, normalizeEmail, validDate, type ClientProfile, type ClientData, type Workout, type WorkoutLog, type Attachment } from './portal-types';
+import { emptyClientData, normalizeClientData, normalizeEmail, validDate, portalDate, clientService, hasSquash, squashPackageStats, type ClientService, type SessionStatus, type SquashPackage, type SquashSession, type SquashPayment, type ClientProfile, type ClientData, type Workout, type WorkoutLog, type Attachment } from './portal-types';
 const OWNER='tuwinosanda@gmail.com';
 const root='coaching-portal-private/v1/';
 const options={access:'private' as const,useCache:false};
@@ -26,7 +26,7 @@ async function update<T,R>(path:string,fallback:T,fn:(value:T)=>{value:T;result:
   throw new PortalError('Could not save changes. Please retry.',503);
 }
 export const listClients=async()=> (await read<ClientProfile[]>(registryPath,[])).value;
-export const getClientData=async(id:string)=>(await read(dataPath(id),emptyClientData())).value;
+export const getClientData=async(id:string)=>normalizeClientData((await read(dataPath(id),emptyClientData())).value);
 function codePath(email:string){return root+'codes/'+digest('email:'+email)+'.json';}
 function sessionPath(token:string){return root+'sessions/'+digest('session:'+token)+'.json';}
 const clean=(v:unknown,max:number)=>typeof v==='string'?v.trim().slice(0,max):'';
@@ -89,19 +89,24 @@ export async function authorizeClient(user:Identity,raw:unknown){
 function weeks(v:unknown):4|8|12{const n=Number(v);if(n!==4&&n!==8&&n!==12)throw new PortalError('Select a 4, 8 or 12-week programme.');return n;}
 function date(v:unknown){const s=clean(v,10);if(!validDate(s))throw new PortalError('Choose a valid date.');return s;}
 function required(v:unknown,max:number,label:string){const s=clean(v,max);if(!s)throw new PortalError(label+' is required.');return s;}
+function service(v:unknown,old:ClientService='online'):ClientService{if(v===undefined)return old;if(v==='online'||v==='squash'||v==='both')return v;throw new PortalError('Select a valid coaching service.');}
 export async function createClient(user:Identity,b:Record<string,unknown>){
   requireCoach(user);const email=normalizeEmail(clean(b.email,254));if(!goodEmail(email)||email===OWNER)throw new PortalError('Enter a valid client email.');
-  const profile:ClientProfile={id:randomUUID(),email,name:required(b.name,100,'Name'),active:true,weeks:weeks(b.weeks),startDate:date(b.startDate),version:1};
+  const kind=service(b.service);const profile:ClientProfile={id:randomUUID(),email,name:required(b.name,100,'Name'),phone:clean(b.phone,40),service:kind,active:true,weeks:kind==='squash'?null:weeks(b.weeks),startDate:date(b.startDate),version:1};
   return update<ClientProfile[],ClientProfile>(registryPath,[],rows=>{if(rows.some(c=>c.email===email))throw new PortalError('A client with this email already exists.',409);if(rows.length>=300)throw new PortalError('Client capacity reached.',409);return {value:[...rows,profile],result:profile};});
 }
 export async function updateClient(user:Identity,b:Record<string,unknown>){
   requireCoach(user);const client=await authorizeClient(user,b.clientId);
-  return update<ClientProfile[],ClientProfile>(registryPath,[],rows=>{const old=rows.find(c=>c.id===client.id);if(!old)throw new PortalError('Client not found.',404);const active=typeof b.active==='boolean'?b.active:old.active;const next={...old,name:required(b.name,100,'Name'),weeks:weeks(b.weeks),startDate:date(b.startDate),active,version:active!==old.active?old.version+1:old.version};return {value:rows.map(c=>c.id===next.id?next:c),result:next};});
+  return update<ClientProfile[],ClientProfile>(registryPath,[],rows=>{const old=rows.find(c=>c.id===client.id);if(!old)throw new PortalError('Client not found.',404);const active=typeof b.active==='boolean'?b.active:old.active;const kind=service(b.service,clientService(old));const next={...old,name:required(b.name,100,'Name'),phone:typeof b.phone==='string'?clean(b.phone,40):old.phone,service:kind,weeks:kind==='squash'?old.weeks:weeks(b.weeks),startDate:date(b.startDate),active,version:active!==old.active?old.version+1:old.version};return {value:rows.map(c=>c.id===next.id?next:c),result:next};});
 }
 export async function changeData(user:Identity,b:Record<string,unknown>){
   const client=await authorizeClient(user,b.clientId);const action=b.action;
   return update<ClientData,ClientData>(dataPath(client.id),emptyClientData(),d=>{
-    if(action==='save-workout'){
+    d=normalizeClientData(d);
+    if(typeof action==='string'&&action.startsWith('squash-')){
+      requireCoach(user);if(!hasSquash(client))throw new PortalError('Enable squash coaching on the client profile first.');
+      d=changeSquashData(d,b);
+    } else if(action==='save-workout'){
       requireCoach(user);const workoutId=clean(b.workoutId,50),old=d.workouts.find(w=>w.id===workoutId);
       if(workoutId&&!old)throw new PortalError('Workout not found.',404);
       if(!old&&d.workouts.length>=500)throw new PortalError('Workout capacity reached.');
@@ -142,7 +147,7 @@ export async function saveAttachment(user:Identity,clientId:string,workoutId:str
   const id=randomUUID(),name=(file.name.replace(/[\x00-\x1f\x7f/\\]/g,'_').slice(0,100)||'file');
   const attachment:Attachment={id,name,type,size:buffer.length,uploadedBy:user.role,workoutId,createdAt:new Date().toISOString()};
   await put(filePath(client.id,id),buffer,{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:type});
-  try {return await update<ClientData,ClientData>(dataPath(client.id),emptyClientData(),d=>{if(d.attachments.length>=120)throw new PortalError('Upload capacity reached.');const next={...d,attachments:[...d.attachments,attachment]};return {value:next,result:next};});}catch(e){await del(filePath(client.id,id)).catch(()=>{});throw e;}
+  try {return await update<ClientData,ClientData>(dataPath(client.id),emptyClientData(),d=>{if(d.attachments.length>=120)throw new PortalError('Upload capacity reached.');const next={...normalizeClientData(d),attachments:[...d.attachments,attachment]};return {value:next,result:next};});}catch(e){await del(filePath(client.id,id)).catch(()=>{});throw e;}
 }
 export async function downloadAttachment(user:Identity,id:string,fileId:string){
   const client=await authorizeClient(user,id);if(!idValid(fileId))throw new PortalError('File not found.',404);
@@ -150,4 +155,59 @@ export async function downloadAttachment(user:Identity,id:string,fileId:string){
   if(!file)throw new PortalError('File not found.',404);
   const blob=await get(filePath(client.id,fileId),options);if(blob?.statusCode!==200)throw new PortalError('File not found.',404);
   return new Response(blob.stream,{headers:{'Content-Type':file.type,'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(file.name),'X-Content-Type-Options':'nosniff','Cache-Control':'private, no-store','Content-Security-Policy':"default-src 'none'"}});
+}
+
+function amount(v:unknown,allowZero=false):number{
+ const raw=typeof v==='string'?v.trim():typeof v==='number'?String(v):'';
+ if(!/^\d{1,7}(\.\d{1,2})?$/.test(raw))throw new PortalError('Enter a valid LKR amount (up to two decimal places).');
+ const [whole,decimal='']=raw.split('.'),n=Number(whole)*100+Number(decimal.padEnd(2,'0'));
+ if(!allowZero&&n<=0)throw new PortalError('Payment must be greater than zero.');
+ return n;
+}
+function sessionStatus(v:unknown):SessionStatus{if(v==='scheduled'||v==='completed'||v==='cancelled')return v;throw new PortalError('Choose a session status.');}
+function changeSquashData(d:ClientData,b:Record<string,unknown>):ClientData{
+ const action=b.action,now=new Date().toISOString(),today=portalDate();
+ if(action==='squash-package'){
+   const old=b.packageId?d.squashPackages.find(p=>p.id===b.packageId):undefined;
+   if(b.packageId&&!old)throw new PortalError('Package not found.',404);
+   if(!old&&d.squashPackages.length>=200)throw new PortalError('Package capacity reached.');
+   const sessions=Number(b.sessions),feeMinor=amount(b.fee,true);
+   if(!Number.isInteger(sessions)||sessions<1||sessions>100)throw new PortalError('Choose between 1 and 100 sessions.');
+   if(old){const s=squashPackageStats(d,old);if(sessions<s.completed+s.scheduled)throw new PortalError('Session count cannot be lower than the existing scheduled and completed sessions.');if(feeMinor<s.paid)throw new PortalError('Agreed fee cannot be below recorded payments. Void incorrect payments first.');}
+   const p:SquashPackage={id:old?.id||randomUUID(),name:required(b.name,120,'Package name'),sessions,feeMinor,startDate:date(b.startDate),createdAt:old?.createdAt||now};
+   return {...d,squashPackages:old?d.squashPackages.map(x=>x.id===p.id?p:x):[...d.squashPackages,p]};
+ }
+ const p=d.squashPackages.find(x=>x.id===b.packageId);
+ if(!p)throw new PortalError('Package not found.',404);
+ const stats=squashPackageStats(d,p);
+ if(action==='squash-session'){
+   const old=b.sessionId?d.squashSessions.find(s=>s.id===b.sessionId&&s.packageId===p.id):undefined;
+   if(b.sessionId&&!old)throw new PortalError('Session not found.',404);
+   if(!old&&d.squashSessions.length>=3000)throw new PortalError('Session capacity reached.');
+   const day=date(b.date),time=clean(b.time,5),status=sessionStatus(b.status);
+   if(time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new PortalError('Choose a valid time.');
+   if(status==='completed'&&day>today)throw new PortalError('A future session cannot be marked complete.');
+   const occupied=d.squashSessions.filter(s=>s.packageId===p.id&&s.id!==old?.id&&s.status!=='cancelled').length;
+   if(status!=='cancelled'&&occupied>=p.sessions)throw new PortalError('All package sessions are already scheduled or completed.');
+   if(status!=='cancelled'&&time&&d.squashSessions.some(s=>s.id!==old?.id&&s.status!=='cancelled'&&s.date===day&&s.time===time))throw new PortalError('A session already exists at this time for this client.');
+   const s:SquashSession={id:old?.id||randomUUID(),packageId:p.id,date:day,time,status,notes:clean(b.notes,2000),updatedAt:now};
+   return {...d,squashSessions:old?d.squashSessions.map(x=>x.id===s.id?s:x):[...d.squashSessions,s]};
+ }
+ if(action==='squash-payment'||action==='squash-mark-paid'){
+   if(d.squashPayments.length>=2000)throw new PortalError('Payment capacity reached.');
+   const amountMinor=action==='squash-mark-paid'?stats.due:amount(b.amount);
+   if(amountMinor<=0||amountMinor>stats.due)throw new PortalError('Payment exceeds the outstanding package balance, or the package is already paid.');
+   const day=action==='squash-mark-paid'?today:date(b.date);
+   if(day>today)throw new PortalError('Payment date cannot be in the future.');
+   const method=required(b.method,40,'Payment method');
+   if(!['Bank transfer','Cash','Other'].includes(method))throw new PortalError('Choose a payment method.');
+   const payment:SquashPayment={id:randomUUID(),packageId:p.id,amountMinor,date:day,method,reference:clean(b.reference,120),voided:false,createdAt:now};
+   return {...d,squashPayments:[...d.squashPayments,payment]};
+ }
+ if(action==='squash-void-payment'){
+   const item=d.squashPayments.find(x=>x.id===b.paymentId&&x.packageId===p.id&&!x.voided);
+   if(!item)throw new PortalError('Active payment not found.',404);
+   return {...d,squashPayments:d.squashPayments.map(x=>x.id===item.id?{...x,voided:true,voidedAt:now}:x)};
+ }
+ throw new PortalError('Unknown squash action.');
 }

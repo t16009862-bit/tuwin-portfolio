@@ -1,10 +1,10 @@
-export type ClientProfile = { id:string; name:string; email:string; active:boolean; weeks:4|8|12; startDate:string; version:number };
+export type ClientProfile = { id:string; name:string; email:string; active:boolean; weeks:4|8|12|null; service?:ClientService; phone?:string; startDate:string; version:number };
 export type Workout = { id:string; date:string; title:string; details:string; archived:boolean };
 export type WorkoutLog = { workoutId:string; status:'completed'|'skipped'; duration:number; effort:number; results:string; updatedAt:string };
 export type CheckIn = { id:string; date:string; progress:string; goals:string; feedback:string; updatedAt:string };
 export type Attachment = { id:string; name:string; type:string; size:number; uploadedBy:'coach'|'client'; workoutId:string; createdAt:string };
-export type ClientData = { workouts:Workout[]; logs:WorkoutLog[]; checkIns:CheckIn[]; attachments:Attachment[]; coachNotes:string };
-export const emptyClientData = (): ClientData => ({workouts:[],logs:[],checkIns:[],attachments:[],coachNotes:''});
+export type ClientData = { workouts:Workout[]; logs:WorkoutLog[]; checkIns:CheckIn[]; attachments:Attachment[]; coachNotes:string; squashPackages:SquashPackage[]; squashSessions:SquashSession[]; squashPayments:SquashPayment[] };
+export const emptyClientData = (): ClientData => ({workouts:[],logs:[],checkIns:[],attachments:[],coachNotes:'',squashPackages:[],squashSessions:[],squashPayments:[]});
 export const validDate = (s:string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s+'T00:00:00Z')) && new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
 export const portalDate = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Colombo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 export const normalizeEmail = (s:string) => s.trim().toLowerCase();
@@ -15,3 +15,21 @@ export function progressStats(data:ClientData) {
 }
 
 export function currentWeekStats(data:ClientData,day:string=portalDate()) {const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);const start=d.toISOString().slice(0,10);d.setUTCDate(d.getUTCDate()+7);const end=d.toISOString().slice(0,10);const w=data.workouts.filter(x=>!x.archived&&x.date>=start&&x.date<end);return {planned:w.length,done:w.filter(x=>data.logs.some(l=>l.workoutId===x.id&&l.status==='completed')).length};}
+
+export type ClientService = 'online'|'squash'|'both';
+export type SquashPackage = {id:string;name:string;sessions:number;feeMinor:number;startDate:string;createdAt:string};
+export type SessionStatus = 'scheduled'|'completed'|'cancelled';
+export type SquashSession = {id:string;packageId:string;date:string;time:string;status:SessionStatus;notes:string;updatedAt:string};
+export type SquashPayment = {id:string;packageId:string;amountMinor:number;date:string;method:string;reference:string;voided:boolean;createdAt:string;voidedAt?:string};
+export const clientService=(c:ClientProfile):ClientService=>c.service||'online';
+export const hasSquash=(c:ClientProfile)=>clientService(c)!=='online';
+export const hasOnline=(c:ClientProfile)=>clientService(c)!=='squash';
+export const clientLabel=(c:ClientProfile)=>clientService(c)==='squash'?'Squash coaching':clientService(c)==='both'?'Squash + '+c.weeks+'-week online programme':c.weeks+'-week online programme';
+export function normalizeClientData(d:ClientData):ClientData{return {...emptyClientData(),...d,squashPackages:d.squashPackages||[],squashSessions:d.squashSessions||[],squashPayments:d.squashPayments||[]};}
+export const ledgerMoney=(n:number)=>'LKR '+(n/100).toLocaleString('en-LK',{minimumFractionDigits:n%100?2:0,maximumFractionDigits:2});
+export function squashPackageStats(d:ClientData,p:SquashPackage){
+ const s=d.squashSessions.filter(x=>x.packageId===p.id),completed=s.filter(x=>x.status==='completed').length,scheduled=s.filter(x=>x.status==='scheduled').length;
+ const paid=d.squashPayments.filter(x=>x.packageId===p.id&&!x.voided).reduce((a,x)=>a+x.amountMinor,0),due=Math.max(0,p.feeMinor-paid);
+ return {completed,scheduled,remaining:Math.max(0,p.sessions-completed),available:Math.max(0,p.sessions-completed-scheduled),paid,due,status:due===0?(p.feeMinor===0?'No charge':'Paid'):paid>0?'Part paid':'Unpaid'};
+}
+export function squashStats(d:ClientData){return d.squashPackages.reduce((a,p)=>{const s=squashPackageStats(d,p);return {total:a.total+p.sessions,completed:a.completed+s.completed,remaining:a.remaining+s.remaining,paid:a.paid+s.paid,due:a.due+s.due};},{total:0,completed:0,remaining:0,paid:0,due:0});}
