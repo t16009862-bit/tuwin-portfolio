@@ -45,7 +45,7 @@ export default function CoachingServices({ settings }: { settings: CoachingSetti
     }
     if(/career|achievement|highlights|milestone/.test(q)){
       const d=await fetch('/api/career-highlights').then(r=>r.json());
-      const lines=(d.highlights||[]).slice().sort((a:{year:string},b:{year:string})=>Number(b.year)-Number(a.year)).slice(0,4).map((r:{year:string;title:string})=>r.year+' — '+r.title);
+      const lines=(d.highlights||[]).filter((r:{year:string})=>Number(r.year)<=Number(new Intl.DateTimeFormat('en',{year:'numeric',timeZone:'Asia/Colombo'}).format(new Date()))).sort((a:{year:string},b:{year:string})=>Number(b.year)-Number(a.year)).slice(0,4).map((r:{year:string;title:string})=>r.year+' — '+r.title);
       return profile(about+'\n\n'+(lines.join('\n')||settings.EliteExperience));
     }
     if(/experience|champion|mentor|shanghai|gaultier|\bcoll\b|trained with|who coached|coaches|coached by/.test(q))return profile(settings.EliteExperience+'\n\n'+settings.JuniorExperience);
