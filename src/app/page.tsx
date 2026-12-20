@@ -365,14 +365,14 @@ export default function Home() {
 
       {/* Header & Navigation */}
       <header className="site-header animate-slide-down sticky top-0 z-50 border-b border-white/5 bg-[#06070a]/80 backdrop-blur-md transition-all duration-300">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-6 py-4 md:px-3 lg:gap-3 lg:px-6 xl:max-w-7xl xl:px-4">
-          <a href="#home" className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-bold uppercase tracking-widest text-white transition-colors hover:text-cyan-accent sm:gap-3 sm:text-xl md:gap-2 md:text-sm lg:text-base xl:gap-3 xl:text-xl">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-4 sm:px-6 md:px-3 lg:gap-3 lg:px-6 xl:max-w-7xl xl:px-4">
+          <a href="#home" className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm max-[359px]:text-xs font-bold uppercase tracking-widest text-white transition-colors hover:text-cyan-accent sm:gap-3 sm:text-xl md:gap-2 md:text-sm lg:text-base xl:gap-3 xl:text-xl">
             <Image src="/th-monogram.svg" alt="" width={1279} height={970} className="h-auto w-7 shrink-0 sm:w-8 md:w-6 lg:w-7 xl:w-8" />
             <span>{bioFirstName} <span className="text-cyan-accent text-gradient-cyan-solid font-extrabold">{bioLastName}</span></span>
           </a>
 
           {/* Desktop Navigation */}
-          <nav className="hidden min-w-0 flex-1 items-center justify-evenly gap-1.5 whitespace-nowrap text-[10px] font-semibold uppercase text-slate-300 md:flex lg:gap-3 lg:text-xs lg:tracking-[0.12em] xl:gap-4 xl:tracking-[0.2em]">
+          <nav className="hidden min-w-0 flex-1 items-center justify-evenly gap-1.5 whitespace-nowrap text-[10px] font-semibold uppercase text-slate-300 md:flex lg:gap-2 lg:text-xs lg:tracking-[0.08em] xl:gap-2 xl:tracking-[0.1em]">
             {navLinks.map((link) => (
               <a
                 key={link.name}
@@ -387,10 +387,17 @@ export default function Home() {
 
           <a
             href="#contact-form"
-            className="hidden shrink-0 items-center whitespace-nowrap rounded-full border border-cyan-accent/50 bg-cyan-accent/5 px-2 py-2 text-[10px] font-bold uppercase tracking-wider text-cyan-accent shadow-sm transition-all duration-300 hover:bg-cyan-accent hover:text-black hover:shadow-cyan-accent/20 md:inline-flex lg:px-3 lg:text-xs xl:px-4 xl:tracking-widest"
+            className="hidden shrink-0 items-center whitespace-nowrap rounded-full border border-cyan-accent/50 bg-cyan-accent/5 px-2 py-2 text-[10px] font-bold uppercase tracking-wider text-cyan-accent shadow-sm transition-all duration-300 hover:bg-cyan-accent hover:text-black hover:shadow-cyan-accent/20 xl:inline-flex lg:px-3 lg:text-xs xl:px-4 xl:tracking-widest"
           >
             Get In Touch
           </a>
+
+          <Link
+            href="/coaching"
+            className="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-cyan-accent px-3 py-2 text-[10px] font-black uppercase tracking-wide text-black shadow-sm transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-accent sm:px-4 lg:text-xs"
+          >
+            Get Coaching
+          </Link>
 
           {/* Mobile Menu Button */}
           <button
@@ -401,7 +408,7 @@ export default function Home() {
             aria-controls="homepage-mobile-navigation"
             aria-label="Toggle Navigation Menu"
           >
-            <span>{isMobileMenuOpen ? 'Close' : 'Menu'}</span>
+            <span className="max-[359px]:sr-only">{isMobileMenuOpen ? 'Close' : 'Menu'}</span>
             <span className="text-lg">{isMobileMenuOpen ? '✕' : '☰'}</span>
           </button>
         </div>
@@ -413,6 +420,7 @@ export default function Home() {
             }`}
         >
           <div className="flex flex-col gap-4 text-sm font-semibold uppercase tracking-[0.2em] text-slate-200">
+            <Link href="/coaching" onClick={() => setIsMobileMenuOpen(false)} className="inline-flex w-full items-center justify-center rounded-full bg-cyan-accent px-5 py-3 text-xs font-black uppercase tracking-widest text-black hover:bg-white">Get Coaching</Link>
             {navLinks.map((link) => (
               <a
                 key={link.name}

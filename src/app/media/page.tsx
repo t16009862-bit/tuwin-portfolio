@@ -153,13 +153,13 @@ export default function MediaPress() {
 
       {/* Header & Navigation */}
       <header className="animate-slide-down sticky top-0 z-50 border-b border-white/5 bg-[#06070a]/80 backdrop-blur-md transition-all duration-300">
-        <div className="mx-auto w-full max-w-6xl px-6 flex items-center justify-between py-4">
-          <Link href="/" className="text-xl font-bold uppercase tracking-widest text-white hover:text-cyan-accent transition-colors">
+        <div className="mx-auto w-full max-w-6xl px-3 sm:px-6 md:px-3 lg:px-6 xl:max-w-7xl flex items-center justify-between gap-2 py-4">
+          <Link href="/" className="shrink-0 whitespace-nowrap text-sm max-[359px]:text-xs sm:text-xl md:text-sm lg:text-base xl:text-xl font-bold uppercase tracking-widest text-white hover:text-cyan-accent transition-colors">
             Tuwin <span className="text-cyan-accent text-gradient-cyan-solid font-extrabold">Herath</span>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden items-center gap-8 text-xs font-semibold uppercase tracking-[0.2em] text-slate-300 md:flex">
+          <nav className="hidden min-w-0 flex-1 items-center justify-evenly gap-1.5 whitespace-nowrap text-[10px] font-semibold uppercase text-slate-300 md:flex lg:gap-2 lg:text-xs lg:tracking-[0.08em] xl:gap-3 xl:tracking-[0.1em]">
             {navLinks.map((link) => (
               <Link
                 key={link.name}
@@ -175,9 +175,16 @@ export default function MediaPress() {
           {/* CTA Header Button */}
           <Link
             href="/#contact-form"
-            className="hidden rounded-full border border-cyan-accent/50 bg-cyan-accent/5 px-6 py-2 text-xs font-bold uppercase tracking-widest text-cyan-accent hover:bg-cyan-accent hover:text-black transition-all duration-300 md:inline-flex shadow-sm hover:shadow-cyan-accent/20"
+            className="hidden rounded-full border border-cyan-accent/50 bg-cyan-accent/5 px-6 py-2 text-xs font-bold uppercase tracking-widest text-cyan-accent hover:bg-cyan-accent hover:text-black transition-all duration-300 xl:inline-flex shadow-sm hover:shadow-cyan-accent/20"
           >
             Get In Touch
+          </Link>
+
+          <Link
+            href="/coaching"
+            className="inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-cyan-accent px-3 py-2 text-[10px] font-black uppercase tracking-wide text-black shadow-sm transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-accent sm:px-4 lg:text-xs"
+          >
+            Get Coaching
           </Link>
 
           {/* Mobile Menu Button */}
@@ -188,7 +195,7 @@ export default function MediaPress() {
             aria-expanded={isMobileMenuOpen}
             aria-label="Toggle Navigation Menu"
           >
-            <span>{isMobileMenuOpen ? 'Close' : 'Menu'}</span>
+            <span className="max-[359px]:sr-only">{isMobileMenuOpen ? 'Close' : 'Menu'}</span>
             <span className="text-lg">{isMobileMenuOpen ? '✕' : '☰'}</span>
           </button>
         </div>
@@ -199,6 +206,7 @@ export default function MediaPress() {
             }`}
         >
           <div className="flex flex-col gap-4 text-sm font-semibold uppercase tracking-[0.2em] text-slate-200">
+            <Link href="/coaching" onClick={() => setIsMobileMenuOpen(false)} className="inline-flex w-full items-center justify-center rounded-full bg-cyan-accent px-5 py-3 text-xs font-black uppercase tracking-widest text-black hover:bg-white">Get Coaching</Link>
             {navLinks.map((link) => (
               <Link
                 key={link.name}

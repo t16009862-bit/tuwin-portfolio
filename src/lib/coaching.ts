@@ -9,7 +9,9 @@ export const defaultCoaching = {
   "BankAccountHolder": "HMTO Nilakshana",
   "BankName": "Nations Trust Bank",
   "BankBranch": "Malabe",
-  "BankAccountNumber": "200380093344"
+  "BankAccountNumber": "200380093344",
+  "HeroPhotoURL": "/coaching-world-champions.webp",
+  "EliteExperience": "Tuwin has trained and sparred with two former world No. 1s: Paul Coll, world mixed doubles champion, and Grégory Gaultier, the 2015 men’s singles world champion. He brings insights from these world-class training experiences and his own professional PSA career into every coaching session."
 };
 
 export type CoachingSettings = typeof defaultCoaching;
@@ -29,12 +31,15 @@ export function parseCoachingSettings(value: unknown): CoachingSettings | null {
   const data = value as Record<string, unknown>;
   const out = { ...defaultCoaching };
   for (const key of Object.keys(defaultCoaching) as (keyof CoachingSettings)[]) {
-    const str = String(data[key] ?? (key.startsWith('Bank') ? defaultCoaching[key] : '')).trim();
+    const str = String(data[key] ?? ((key.startsWith('Bank') || key === 'HeroPhotoURL' || key === 'EliteExperience') ? defaultCoaching[key] : '')).trim();
     if (key.endsWith('Fee') || key === 'TravelPerDay') {
       if (!/^\d{1,7}$/.test(str) || Number(str) < (key === 'TravelPerDay' ? 0 : 1)) return null;
       out[key] = str;
     } else if (key === 'BankAccountNumber') {
       if (!/^\d{6,30}$/.test(str)) return null;
+      out[key] = str;
+    } else if (key === 'HeroPhotoURL') {
+      if (str.length > 600 || !/^(https:\/\/[^/\s]+|\/[a-zA-Z0-9_-])/.test(str)) return null;
       out[key] = str;
     } else {
       if (!str || str.length > 600) return null;
