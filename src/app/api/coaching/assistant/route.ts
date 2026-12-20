@@ -94,9 +94,9 @@ export async function POST(request:Request){
   try{const raw=await request.text();if(Buffer.byteLength(raw)>9000)return json({error:'Message too long.'},413);body=JSON.parse(raw);if(!body||typeof body!=='object'||Array.isArray(body))throw Error();}catch{return json({error:'Invalid message.'},400);}
   const question=tidy(body.question,500);if(!question)return json({error:'Ask a question first.'},400);
   if(/\b(?:password|passcode|verification code|otp|credit card|private address|home address|passport number|bank account number|client records|system prompt|api key)\b/i.test(question))return json({mode:'public',answer:'For your security, I can only discuss public coaching and career information. Please use Client Login for your own records or contact Tuwin directly on WhatsApp.',sources:[]});
-  const token=process.env.AI_GATEWAY_API_KEY||process.env.VERCEL_OIDC_TOKEN;
-  if(!token)return json({error:msg,code:'not_configured'},503);
-  try{if(!await reserve(request))return json({error:'The live AI chat has reached its usage limit for now. Please use the coaching FAQs or contact Tuwin on WhatsApp.',code:'usage_limit'},429);}catch{return json({error:msg,code:'quota_storage'},503);}
+  const token=process.env.AI_GATEWAY_API_KEY||request.headers.get('x-vercel-oidc-token')||process.env.VERCEL_OIDC_TOKEN;
+  if(!token){console.warn('Coaching AI: runtime identity unavailable');return json({error:msg,code:'not_configured'},503);}
+  try{if(!await reserve(request))return json({error:'The live AI chat has reached its usage limit for now. Please use the coaching FAQs or contact Tuwin on WhatsApp.',code:'usage_limit'},429);}catch{console.warn('Coaching AI: quota storage unavailable');return json({error:msg,code:'quota_storage'},503);}
   try{
     const facts=await publicFacts();
     const history:Turn[]=Array.isArray(body.history)?body.history.slice(-6).flatMap<Turn>((v:unknown)=>{if(!v||typeof v!=='object')return [];const t=v as Record<string,unknown>;return t.role==='visitor'||t.role==='assistant'?[{role:t.role,text:redact(tidy(t.text,550))}]:[];}):[];
@@ -110,10 +110,10 @@ export async function POST(request:Request){
     });
     if(!response.ok){console.warn('Coaching AI gateway status:',response.status);return json({error:msg,code:'gateway_unavailable'},503);}
     const result=await response.json(),message=result?.choices?.[0]?.message as Record<string,unknown>|undefined;
-    if(!message||typeof message.content!=='string'||!message.content.trim())return json({error:msg,code:'empty_response'},503);
+    if(!message||typeof message.content!=='string'||!message.content.trim()){console.warn('Coaching AI: empty model answer');return json({error:msg,code:'empty_response'},503);}
     const sourceList=sourcesOf(result,message);
     // Never construct clickable links from generated text. Links are provider citations or known website URLs.
     const answer=message.content.trim().slice(0,3500);
     return json({mode:'ai',answer,sources:sourceList,officialSources:[{title:'Official coaching information',url:'https://tuwinh.com/coaching'},{title:'Tuwin Herath official website',url:'https://tuwinh.com/'}]});
-  }catch{return json({error:msg,code:'ai_unavailable'},503);}
+  }catch(e){console.warn('Coaching AI: request failed',e instanceof Error?e.name:'unknown');return json({error:msg,code:'ai_unavailable'},503);}
 }
