@@ -48,10 +48,16 @@ export default function MediaPress() {
   const [loadError, setLoadError] = useState(false);
   const [sponsors, setSponsors] = useState<{ name: string; imageUrl: string; status: string; description: string }[]>([]);
   const [pressKitUrl, setPressKitUrl] = useState(PUBLISHED_PRESS_KIT_FALLBACK);
+  const [proposalUrl, setProposalUrl] = useState('/Tuwin_Herath_2027_Sponsorship_Proposal.pdf');
+  const proposal = useRef<HTMLDetailsElement>(null);
   const pressKit = useRef<HTMLDetailsElement>(null);
 
   useEffect(() => {
     const openLinkedPressKit = () => {
+      if (window.location.hash === '#sponsorship-proposal' && proposal.current) {
+        proposal.current.open = true;
+        proposal.current.scrollIntoView({ block: 'start' });
+      }
       if (window.location.hash === '#press-kit' && pressKit.current) {
         pressKit.current.open = true;
       }
@@ -92,7 +98,8 @@ export default function MediaPress() {
         if (!res.ok) throw new Error('Failed to load press kit');
         return res.json();
       })
-      .then((data: { pressKitUrl?: string }) => {
+      .then((data: { pressKitUrl?: string; proposalUrl?: string }) => {
+        if (!cancelled && data.proposalUrl) setProposalUrl(data.proposalUrl);
         if (!cancelled && data.pressKitUrl) setPressKitUrl(data.pressKitUrl);
       })
       .catch(() => {
@@ -285,6 +292,60 @@ export default function MediaPress() {
                 <a
                   href={pressKitUrl}
                   download="Tuwin-Herath-Official-Media-Kit-2026.pdf"
+                  className="inline-flex items-center justify-center gap-3 rounded-full border border-white/15 bg-white/[0.03] px-8 py-4 text-xs font-bold uppercase tracking-[0.2em] text-white transition-all duration-300 hover:border-white/30 hover:bg-white/[0.08] cursor-pointer"
+                >
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" />
+                  </svg>
+                  <span>Download PDF</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </details>
+        <details id="sponsorship-proposal" ref={proposal} className="relative z-10 scroll-mt-24">
+          <summary className="w-fit cursor-pointer rounded-sm py-2 text-sm font-bold text-cyan-accent hover:text-white">2027 sponsorship proposal</summary>
+          <div className="relative overflow-hidden rounded-3xl border border-cyan-accent/20 bg-gradient-to-r from-[#0d111a] via-[#05060b] to-[#0e121d] p-8 md:p-12 shadow-2xl">
+            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
+              <div className="space-y-4 text-center md:text-left max-w-xl">
+                <span className="inline-flex items-center gap-2 rounded-full border border-cyan-accent/30 bg-cyan-accent/5 px-4 py-1 text-[9px] font-bold uppercase tracking-[0.25em] text-cyan-accent shadow-sm">
+                  <span className="h-1.5 w-1.5 rounded-full bg-cyan-accent animate-pulse"></span>
+                  For prospective partners
+                </span>
+                <h2 className="text-3xl md:text-5xl font-black text-white uppercase tracking-tight leading-none font-sans">
+                  2027 <span className="text-gradient-cyan-solid">SPONSORSHIP PROPOSAL</span>
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans">
+                  Explore Tuwin’s 2027 competition and training plans, partnership options and what your brand can do with Tuwin on and off court.
+                </p>
+                <div className="flex flex-wrap justify-center gap-2 pt-1 md:justify-start">
+                  {['10-page PDF', 'Tournament plans', 'Partner benefits'].map((item) => (
+                    <span
+                      key={item}
+                      className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-400"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex flex-shrink-0 flex-col gap-3 sm:flex-row md:flex-col lg:flex-row">
+                <a
+                  href={proposalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-3 rounded-full border-2 border-cyan-accent bg-cyan-accent/10 hover:bg-cyan-accent hover:text-black px-8 py-4 text-xs font-bold uppercase tracking-[0.2em] text-cyan-accent transition-all duration-300 shadow-lg shadow-cyan-accent/15 cursor-pointer"
+                >
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                  </svg>
+                  <span>View Proposal</span>
+                </a>
+                <a
+                  href={proposalUrl}
+                  download="Tuwin_Herath_2027_Sponsorship_Proposal.pdf"
                   className="inline-flex items-center justify-center gap-3 rounded-full border border-white/15 bg-white/[0.03] px-8 py-4 text-xs font-bold uppercase tracking-[0.2em] text-white transition-all duration-300 hover:border-white/30 hover:bg-white/[0.08] cursor-pointer"
                 >
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>

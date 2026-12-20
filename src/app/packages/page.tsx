@@ -235,6 +235,7 @@ export default function Packages() {
           <div className="mt-7 flex flex-wrap justify-center gap-3 md:justify-start">
             <a href="#inquiry-form" className="rounded-full bg-cyan-accent px-5 py-3 text-sm font-bold text-black">Discuss a partnership</a>
             <Link href="/media#press-kit" className="rounded-full border border-white/20 px-5 py-3 text-sm font-bold text-white">View press kit</Link>
+              <Link href="/media#sponsorship-proposal" className="rounded-full border border-white/20 px-5 py-3 text-sm font-bold text-white">Sponsorship Proposal</Link>
             <a href="https://wa.me/94784162429?text=Hi%20Tuwin%2C%20I%27d%20like%20to%20discuss%20a%20sponsorship." className="rounded-full border border-white/20 px-5 py-3 text-sm font-bold text-white">WhatsApp Tuwin</a>
           </div>
         </div>

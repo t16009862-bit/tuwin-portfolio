@@ -491,6 +491,12 @@ export default function Home() {
               >
                 View Press Kit
               </Link>
+              <Link
+                href="/media#sponsorship-proposal"
+                className="inline-flex items-center justify-center rounded-full border border-white/20 px-6 py-4 text-xs font-bold uppercase tracking-wider text-white transition-colors hover:border-cyan-accent/50"
+              >
+                Sponsorship Proposal
+              </Link>
             
             </div>
             <div className="flex justify-center lg:justify-start pt-1">

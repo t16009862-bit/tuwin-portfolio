@@ -31,22 +31,10 @@ export async function GET() {
   const birthday = String(row?.Birthday ?? '').trim();
 
   const uploadedPressKit = String(row?.['Press Kit URL'] ?? '').trim();
-  let pressKitUrl = '/tuwin_portfolio.pdf';
-  if (uploadedPressKit.startsWith('https://res.cloudinary.com/wi6dhwga/')) {
-    try {
-      const asset = await fetch(uploadedPressKit, {
-        method: 'HEAD',
-        redirect: 'error',
-        signal: AbortSignal.timeout(2000),
-        next: { revalidate: 60 },
-      });
-      if (asset.ok && asset.headers.get('content-type')?.startsWith('application/pdf')) {
-        pressKitUrl = uploadedPressKit;
-      }
-    } catch {
-      // Serve the bundled PDF when the uploaded asset is unavailable.
-    }
-  }
+  const [pressKitUrl, proposalUrl] = await Promise.all([
+    resolvePdf(uploadedPressKit, '/tuwin_portfolio.pdf'),
+    resolvePdf(String(row?.['Sponsorship Proposal URL'] ?? '').trim(), '/Tuwin_Herath_2027_Sponsorship_Proposal.pdf'),
+  ]);
 
   return NextResponse.json({
     name: String(row?.Name ?? '').trim(),
@@ -56,6 +44,26 @@ export async function GET() {
     description: String(row?.Description ?? '').trim(),
     profileImage: String(row?.['Profile Image'] ?? '').trim(),
     pressKitUrl,
+    proposalUrl,
     pressKitUpdated: String(row?.['Press Kit Updated'] ?? '').trim(),
   });
+}
+
+async function resolvePdf(url: string, fallback: string) {
+  if (url.startsWith('https://res.cloudinary.com/wi6dhwga/')) {
+    try {
+      const asset = await fetch(url, {
+        method: 'HEAD',
+        redirect: 'error',
+        signal: AbortSignal.timeout(2000),
+        next: { revalidate: 60 },
+      });
+      if (asset.ok && asset.headers.get('content-type')?.startsWith('application/pdf')) {
+        return url;
+      }
+    } catch {
+      // Serve the bundled PDF when the uploaded asset is unavailable.
+    }
+  }
+  return fallback;
 }
