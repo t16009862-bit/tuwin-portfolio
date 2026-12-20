@@ -30,20 +30,36 @@ export const listClients=async()=> (await read<ClientProfile[]>(registryPath,[])
 type Training=Pick<ClientData,'workouts'|'logs'|'attachments'>;
 const trainingPath=(id:string)=>root+'training/'+id+'.json';
 function trainingFields({workouts,logs,attachments}:Training):Training{return {workouts,logs,attachments};}
+// Immutable, consecutively numbered snapshots. A competing writer must rebase.
+const revisionPath=(id:string,n:number)=>root+'training/'+id+'/revision-'+n+'.json';
+async function latestTraining(id:string){
+ const fetchRevision=async(n:number)=>(await read<Training|null>(revisionPath(id,n),null)).value;
+ let low=0,high=1,record:Training|null=null;
+ while(true){
+  const candidate=await fetchRevision(high);
+  if(!candidate)break;
+  record=candidate;low=high;high*=2;
+ }
+ while(high-low>1){
+  const mid=Math.floor((high+low)/2),candidate=await fetchRevision(mid);
+  if(candidate){record=candidate;low=mid;}else high=mid;
+ }
+ return {number:low,value:record??(await read<Training|null>(trainingPath(id),null)).value};
+}
 async function withTraining(id:string,base:ClientData){
- const stored=await read<Training|null>(trainingPath(id),null);
+ const stored=await latestTraining(id);
  return stored.value?{...base,...trainingFields(stored.value)}:base;
 }
 export const getClientData=async(id:string)=>withTraining(id,normalizeClientData((await read(dataPath(id),emptyClientData())).value));
 async function changeTraining(id:string,fn:(d:ClientData)=>{value:ClientData;result:ClientData}){
  const base=normalizeClientData((await read(dataPath(id),emptyClientData())).value);
- const path=trainingPath(id);
+
  for(let attempt=0;attempt<5;attempt++){
-  const prev=await read(path,trainingFields(base));
-  const next=fn({...base,...trainingFields(prev.value)}).value;
+  const prev=await latestTraining(id),path=revisionPath(id,prev.number+1);
+  const next=fn({...base,...trainingFields(prev.value??base)}).value;
   const record=trainingFields(next);
   try{
-   await write(path,record,prev.etag);
+   await write(path,record,null);
    return next;
   }catch(error){
    const seen=await read<Training|null>(path,null);
