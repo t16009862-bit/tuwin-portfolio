@@ -1,4 +1,4 @@
-import { identity, requireOrigin, sendCode, verifyCode, sessionCookie, clearCookie, logout, listClients, authorizeClient, getClientData, createClient, updateClient, changeData, confirmSquashPayment, emailSquashReceipt, PortalError } from '@/lib/portal-server';
+import { identity, requireOrigin, sendCode, verifyCode, sessionCookie, clearCookie, logout, listClients, authorizeClient, getClientData, createClient, updateClient, setClientDeleted, changeData, confirmSquashPayment, emailSquashReceipt, PortalError } from '@/lib/portal-server';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=60;
@@ -25,6 +25,7 @@ export async function POST(request:Request){
     const user=await identity(request);if(!user)return json({error:'Sign in again to continue.'},401);
     if(action==='create-client')return json({ok:true,client:await createClient(user,b)},201);
     if(action==='update-client')return json({ok:true,client:await updateClient(user,b)});
+    if(action==='delete-client'||action==='restore-client')return json({ok:true,clients:await setClientDeleted(user,b,action==='delete-client')});
     if(action==='squash-payment'||action==='squash-mark-paid')return json({ok:true,...await confirmSquashPayment(user,b)});
     if(action==='squash-email-receipt')return json({ok:true,...await emailSquashReceipt(user,b)});
     return json({ok:true,data:await changeData(user,b)});

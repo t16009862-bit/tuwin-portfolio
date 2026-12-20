@@ -33,7 +33,7 @@ function sessionPath(token:string){return root+'sessions/'+digest('session:'+tok
 const clean=(v:unknown,max:number)=>typeof v==='string'?v.trim().slice(0,max):'';
 const goodEmail=(s:string)=>s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const blankCode:CodeRecord={digest:'',expires:0,attempts:0,sentAt:0,hourStart:0,sent:0};
-async function account(email:string){if(email===OWNER)return {role:'coach' as const,clientId:'',version:0};const c=(await listClients()).find(x=>x.email===email&&x.active);return c?{role:'client' as const,clientId:c.id,version:c.version}:null;}
+async function account(email:string){if(email===OWNER)return {role:'coach' as const,clientId:'',version:0};const c=(await listClients()).find(x=>x.email===email&&x.active&&!x.deletedAt);return c?{role:'client' as const,clientId:c.id,version:c.version}:null;}
 export async function sendCode(emailInput:string){
   const email=normalizeEmail(emailInput);
   if(!goodEmail(email))throw new PortalError('Enter a valid email address.');
@@ -71,7 +71,7 @@ export async function identity(request:Request):Promise<Identity|null>{
   const record=(await read<SessionRecord|null>(sessionPath(token),null)).value;
   if(!record||record.expires<=Date.now())return null;
   if(record.role==='coach')return {role:'coach',name:'Tuwin Herath',email:OWNER};
-  const c=(await listClients()).find(x=>x.id===record.clientId&&x.active&&x.version===record.version);
+  const c=(await listClients()).find(x=>x.id===record.clientId&&x.active&&!x.deletedAt&&x.version===record.version);
   return c?{role:'client',profile:c}:null;
 }
 export async function logout(request:Request){const token=sessionToken(request);if(/^[a-f0-9]{64}$/.test(token))await del(sessionPath(token)).catch(()=>{});}
@@ -85,6 +85,7 @@ export async function authorizeClient(user:Identity,raw:unknown){
   if(!idValid(id)|| (user.role==='client'&&user.profile.id!==id))throw new PortalError('Access denied.',403);
   const client=(await listClients()).find(c=>c.id===id);
   if(!client)throw new PortalError('Client not found.',404);
+  if(user.role==='client'&&(!client.active||client.deletedAt||client.version!==user.profile.version))throw new PortalError('Access denied.',403);
   return client;
 }
 function weeks(v:unknown):4|8|12{const n=Number(v);if(n!==4&&n!==8&&n!==12)throw new PortalError('Select a 4, 8 or 12-week programme.');return n;}
@@ -94,14 +95,29 @@ function service(v:unknown,old:ClientService='online'):ClientService{if(v===unde
 export async function createClient(user:Identity,b:Record<string,unknown>){
   requireCoach(user);const email=normalizeEmail(clean(b.email,254));if(!goodEmail(email)||email===OWNER)throw new PortalError('Enter a valid client email.');
   const kind=service(b.service);const profile:ClientProfile={id:randomUUID(),email,name:required(b.name,100,'Name'),phone:clean(b.phone,40),service:kind,active:true,weeks:kind==='squash'?null:weeks(b.weeks),startDate:date(b.startDate),version:1};
-  return update<ClientProfile[],ClientProfile>(registryPath,[],rows=>{if(rows.some(c=>c.email===email))throw new PortalError('A client with this email already exists.',409);if(rows.length>=300)throw new PortalError('Client capacity reached.',409);return {value:[...rows,profile],result:profile};});
+  return update<ClientProfile[],ClientProfile>(registryPath,[],rows=>{const duplicate=rows.find(c=>c.email===email);if(duplicate)throw new PortalError(duplicate.deletedAt?'This email belongs to a deleted client. Restore them from Deleted clients.':'A client with this email already exists.',409);if(rows.length>=300)throw new PortalError('Client capacity reached.',409);return {value:[...rows,profile],result:profile};});
 }
 export async function updateClient(user:Identity,b:Record<string,unknown>){
   requireCoach(user);const client=await authorizeClient(user,b.clientId);
-  return update<ClientProfile[],ClientProfile>(registryPath,[],rows=>{const old=rows.find(c=>c.id===client.id);if(!old)throw new PortalError('Client not found.',404);const active=typeof b.active==='boolean'?b.active:old.active;const kind=service(b.service,clientService(old));const next={...old,name:required(b.name,100,'Name'),phone:typeof b.phone==='string'?clean(b.phone,40):old.phone,service:kind,weeks:kind==='squash'?old.weeks:weeks(b.weeks),startDate:date(b.startDate),active,version:active!==old.active?old.version+1:old.version};return {value:rows.map(c=>c.id===next.id?next:c),result:next};});
+  return update<ClientProfile[],ClientProfile>(registryPath,[],rows=>{const old=rows.find(c=>c.id===client.id);if(!old)throw new PortalError('Client not found.',404);if(old.deletedAt)throw new PortalError('Restore this deleted client before editing their profile.',409);const active=typeof b.active==='boolean'?b.active:old.active;const kind=service(b.service,clientService(old));const next={...old,name:required(b.name,100,'Name'),phone:typeof b.phone==='string'?clean(b.phone,40):old.phone,service:kind,weeks:kind==='squash'?old.weeks:weeks(b.weeks),startDate:date(b.startDate),active,version:active!==old.active?old.version+1:old.version};return {value:rows.map(c=>c.id===next.id?next:c),result:next};});
 }
+// Soft deletion removes the account from normal management and revokes login without losing receipts.
+export async function setClientDeleted(user:Identity,b:Record<string,unknown>,deleted:boolean){
+  requireCoach(user);
+  const client=await authorizeClient(user,b.clientId);
+  return update<ClientProfile[],ClientProfile[]>(registryPath,[],rows=>{
+    const old=rows.find(c=>c.id===client.id);
+    if(!old)throw new PortalError('Client not found.',404);
+    if(Boolean(old.deletedAt)===deleted)return {value:rows,result:rows,changed:false};
+    const next:ClientProfile={...old,active:false,version:old.version+1};
+    if(deleted)next.deletedAt=new Date().toISOString();else delete next.deletedAt;
+    const updated=rows.map(c=>c.id===next.id?next:c);
+    return {value:updated,result:updated};
+  });
+}
+function requireEditableClient(client:ClientProfile){if(client.deletedAt)throw new PortalError('Restore this deleted client before making changes.',409);}
 export async function changeData(user:Identity,b:Record<string,unknown>){
-  const client=await authorizeClient(user,b.clientId);const action=b.action;
+  const client=await authorizeClient(user,b.clientId);requireEditableClient(client);const action=b.action;
   return update<ClientData,ClientData>(dataPath(client.id),emptyClientData(),d=>{
     d=normalizeClientData(d);
     if(typeof action==='string'&&action.startsWith('squash-')){
@@ -139,7 +155,7 @@ export async function changeData(user:Identity,b:Record<string,unknown>){
   });
 }
 export async function saveAttachment(user:Identity,clientId:string,workoutId:string,file:File){
-  const client=await authorizeClient(user,clientId);const data=await getClientData(client.id);
+  const client=await authorizeClient(user,clientId);requireEditableClient(client);const data=await getClientData(client.id);
   if(workoutId&&!data.workouts.some(w=>w.id===workoutId&&!w.archived))throw new PortalError('Workout not found.',404);
   if(!file.size||file.size>3*1024*1024)throw new PortalError('Choose a file up to 3 MB.');
   if(data.attachments.length>=120)throw new PortalError('Upload capacity reached.');
@@ -226,7 +242,7 @@ function changeSquashData(d:ClientData,b:Record<string,unknown>,paymentId?:strin
 // Email delivery is deliberately separated from the conditional-write retry loop.
 export async function confirmSquashPayment(user:Identity,b:Record<string,unknown>){
  requireCoach(user);
- const client=await authorizeClient(user,b.clientId);
+ const client=await authorizeClient(user,b.clientId);requireEditableClient(client);
  if(!hasSquash(client))throw new PortalError('Enable squash coaching on the client profile first.');
  const id=b.requestId===undefined?randomUUID():clean(b.requestId,50);
  if(!idValid(id))throw new PortalError('Invalid payment request.');
@@ -247,7 +263,7 @@ export async function confirmSquashPayment(user:Identity,b:Record<string,unknown
  try{return await deliverPaymentReceipt(client,id,false);}catch{return {data:saved,message:'Payment saved. Receipt delivery status could not be confirmed. Refresh and check before retrying.'};}
 }
 export async function emailSquashReceipt(user:Identity,b:Record<string,unknown>){
- requireCoach(user);const client=await authorizeClient(user,b.clientId);
+ requireCoach(user);const client=await authorizeClient(user,b.clientId);requireEditableClient(client);
  const id=clean(b.paymentId,50);if(!idValid(id))throw new PortalError('Invalid payment.');
  return deliverPaymentReceipt(client,id,true);
 }

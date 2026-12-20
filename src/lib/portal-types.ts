@@ -1,4 +1,4 @@
-export type ClientProfile = { id:string; name:string; email:string; active:boolean; weeks:4|8|12|null; service?:ClientService; phone?:string; startDate:string; version:number };
+export type ClientProfile = { id:string; name:string; email:string; active:boolean; weeks:4|8|12|null; service?:ClientService; phone?:string; startDate:string; version:number; deletedAt?:string };
 export type Workout = { id:string; date:string; title:string; details:string; archived:boolean };
 export type WorkoutLog = { workoutId:string; status:'completed'|'skipped'; duration:number; effort:number; results:string; updatedAt:string };
 export type CheckIn = { id:string; date:string; progress:string; goals:string; feedback:string; updatedAt:string };
