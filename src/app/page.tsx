@@ -1,5 +1,6 @@
 'use client';
 
+import { useHoliday } from "./components/ChristmasTheme";
 import defaults from "./sections.json";
 import CoveragePhoto from '@/app/components/CoveragePhoto';
 import React, { useEffect, useState } from 'react';
@@ -113,6 +114,7 @@ export default function Home() {
     email: 'tuwinosanda@gmail.com',
     phoneNumbers: ['+94771182429', '+8613002144061'],
   });
+  const holiday = useHoliday();
   const [settings,setSettings] = useState(defaults);
   const [isPageLoading, setIsPageLoading] = useState(true);
   const [introStarted, setIntroStarted] = useState(false);
@@ -300,6 +302,7 @@ export default function Home() {
       >
         <div className="homepage-intro-wordmark" aria-hidden="true">
           <span className="homepage-intro-ball" />
+          {holiday && <span className="th-holiday-message">{settings.Holiday[holiday]}</span>}
           <Image
             src="/th-monogram.svg"
             alt=""
@@ -451,6 +454,7 @@ export default function Home() {
 
           <div className="absolute inset-x-0 top-0 border-b border-cyan-accent/20 bg-gradient-to-r from-transparent via-cyan-accent/10 to-transparent px-3 py-4 text-center text-balance text-sm font-black italic uppercase tracking-wider text-white sm:text-xl">
             {settings.Introduction.Banner}
+            {holiday && <span className="th-holiday-message">{settings.Holiday[holiday]}</span>}
           </div>
 
           <div className="order-2 lg:order-1 flex-1 space-y-6 text-center lg:text-left animate-fade-in z-10">

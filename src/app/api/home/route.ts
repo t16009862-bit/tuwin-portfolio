@@ -90,6 +90,7 @@ export async function GET() {
     for (const row of getSheetRows(workbook,'WebsiteSections')) {
       try {
         const value = JSON.parse(String(row.Value));
+        if(row.Section === 'Holiday' && valid(value,defaults.Holiday)) settings.Holiday=value;
         if(row.Section === 'Introduction' && valid(value,defaults.Introduction)) settings.Introduction=value;
         if(row.Section === 'Recognition' && valid(value,defaults.Recognition)) settings.Recognition=value;
         if(row.Section === 'Podiums' && Array.isArray(value) && value.every(v=>valid(v,defaults.Podiums[0]))) settings.Podiums=value;

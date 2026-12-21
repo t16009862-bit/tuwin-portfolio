@@ -544,3 +544,27 @@ body {
 .th-christmas-snow { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: .18; animation: th-seasonal-snow linear infinite; }
 @keyframes th-seasonal-snow { to { transform: translate(30px, calc(100vh + 20px)); } }
 @media (prefers-reduced-motion: reduce) { .th-christmas-snow { display: none; } }
+
+.th-holiday-message {
+  position: absolute; inset: 100% 0 auto;
+  display: flex; align-items: center; justify-content: center; gap: .65em;
+  height: 40px; color: #ffe3a6;
+  font-size: clamp(11px, 3.25vw, 17px); font-weight: 700; font-style: normal;
+  line-height: 1.25; letter-spacing: .015em; text-transform: none;
+  text-shadow: 0 0 16px #ffc45345; pointer-events: none;
+}
+.th-holiday-message::before, .th-holiday-message::after {
+  content: "✦"; color: #55e6e9; font-size: .95em;
+}
+.homepage-intro-wordmark .th-holiday-message {
+  inset-inline: -10vw; white-space: normal; text-align: center;
+}
+.th-christmas-lights i { animation: th-glimmer 3s ease-in-out infinite alternate; }
+.th-christmas-lights i:nth-child(3n) { animation-delay: -2s; }
+.th-christmas-lights i:nth-child(3n+1) { animation-delay: -4s; }
+@keyframes th-glimmer { from { opacity: .48; } to { opacity: 1; box-shadow: 0 0 11px currentColor; } }
+.th-christmas[data-season="NewYear"] .th-christmas-snow {
+  background: #ffe19d; opacity: .45; box-shadow: 0 0 6px #ffd484;
+}
+@media (prefers-reduced-motion: reduce) { .th-christmas-lights i { animation: none; } }
+@media print { .th-christmas, .th-holiday-message { display: none; } }
