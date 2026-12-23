@@ -1,4 +1,4 @@
-export type ClientProfile = { id:string; name:string; email:string; active:boolean; weeks:4|8|12|null; service?:ClientService; phone?:string; startDate:string; version:number; deletedAt?:string };
+export type ClientProfile = { id:string; name:string; email:string; active:boolean; weeks:4|8|12|null; service?:ClientService; phone?:string; whatsappOptIn?:boolean; startDate:string; version:number; deletedAt?:string };
 export type Workout = { id:string; date:string; title:string; details:string; archived:boolean };
 export type WorkoutMove = {exercise:string;sets:string;reps:string;tempo:string;weight:string;rest:string;paired:boolean};
 export type WorkoutPlan = {version:1;name:string;weeks:number;count:number;week:number;slot:number;notes:string;moves:WorkoutMove[]};
@@ -14,7 +14,7 @@ export const MAX_LOGGED_SETS=30;
 export function plannedSetCount(value:string){const parsed=Number(value.match(/^\s*(\d+)/)?.[1]);return Number.isInteger(parsed)&&parsed>0?Math.min(MAX_LOGGED_SETS,parsed):1;}
 export type WorkoutSetResult={weight:string;reps:string};
 export type WorkoutExerciseResult={exerciseIndex:number;exercise:string;sets:WorkoutSetResult[];notes:string;completed:boolean;loggedBy:'coach'|'client';updatedAt:string};
-export type WorkoutLog = { workoutId:string; status:'in_progress'|'completed'|'skipped'; duration:number; effort:number; results:string; notes?:string; exerciseResults?:WorkoutExerciseResult[]; loggedBy?:'coach'|'client'; updatedAt:string };
+export type WorkoutLog = { completionId?:string; workoutId:string; status:'in_progress'|'completed'|'skipped'; duration:number; effort:number; results:string; notes?:string; exerciseResults?:WorkoutExerciseResult[]; loggedBy?:'coach'|'client'; updatedAt:string };
 export function exerciseResultFor(log:WorkoutLog|undefined,move:WorkoutMove,index:number){
  return log?.exerciseResults?.find(r=>r.exerciseIndex===index&&r.exercise===move.exercise);
 }

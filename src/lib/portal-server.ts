@@ -1,3 +1,5 @@
+import { after } from 'next/server';
+import { checkInMessage, whatsappLink } from './workout-message';
 import 'server-only';
 import { get, put, del } from '@vercel/blob';
 import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
@@ -145,7 +147,7 @@ export async function createClient(user:Identity,b:Record<string,unknown>){
 }
 export async function updateClient(user:Identity,b:Record<string,unknown>){
   requireCoach(user);const client=await authorizeClient(user,b.clientId);
-  return update<ClientProfile[],ClientProfile>(registryPath,[],rows=>{const old=rows.find(c=>c.id===client.id);if(!old)throw new PortalError('Client not found.',404);if(old.deletedAt)throw new PortalError('Restore this deleted client before editing their profile.',409);const active=typeof b.active==='boolean'?b.active:old.active;const kind=service(b.service,clientService(old));const next={...old,name:required(b.name,100,'Name'),phone:typeof b.phone==='string'?clean(b.phone,40):old.phone,service:kind,weeks:kind==='squash'?old.weeks:weeks(b.weeks),startDate:date(b.startDate),active,version:active!==old.active?old.version+1:old.version};return {value:rows.map(c=>c.id===next.id?next:c),result:next};});
+  return update<ClientProfile[],ClientProfile>(registryPath,[],rows=>{const old=rows.find(c=>c.id===client.id);if(!old)throw new PortalError('Client not found.',404);if(old.deletedAt)throw new PortalError('Restore this deleted client before editing their profile.',409);const active=typeof b.active==='boolean'?b.active:old.active;const kind=service(b.service,clientService(old));const next={...old,name:required(b.name,100,'Name'),whatsappOptIn:b.whatsappOptIn===true,phone:typeof b.phone==='string'?clean(b.phone,40):old.phone,service:kind,weeks:kind==='squash'?old.weeks:weeks(b.weeks),startDate:date(b.startDate),active,version:active!==old.active?old.version+1:old.version};return {value:rows.map(c=>c.id===next.id?next:c),result:next};});
 }
 // Soft deletion removes the account from normal management and revokes login without losing receipts.
 export async function setClientDeleted(user:Identity,b:Record<string,unknown>,deleted:boolean){
@@ -164,6 +166,7 @@ export async function setClientDeleted(user:Identity,b:Record<string,unknown>,de
 function requireEditableClient(client:ClientProfile){if(client.deletedAt)throw new PortalError('Restore this deleted client before making changes.',409);}
 export async function changeData(user:Identity,b:Record<string,unknown>){
   const client=await authorizeClient(user,b.clientId);requireEditableClient(client);const action=b.action;
+  const completionId=randomUUID();
   const apply=(d:ClientData)=>{
     d=normalizeClientData(d);
     if(typeof action==='string'&&action.startsWith('squash-')){
@@ -206,6 +209,9 @@ export async function changeData(user:Identity,b:Record<string,unknown>){
         if(!status||!Number.isInteger(duration)||duration<0||duration>240||!Number.isInteger(effort)||effort<0||effort>10)throw new PortalError('Enter valid duration and effort (0–10).');
         log={...log,status,duration:status==='skipped'?0:duration,effort:status==='skipped'?0:effort,results:b.results===undefined?log.results:clean(b.results,8000),notes:b.notes===undefined?log.notes:clean(b.notes,4000)};
       }
+      if(user.role==='client'&&log.status==='completed'&&old?.status!=='completed'&&!old?.completionId){
+        log={...log,completionId};
+      }
       d={...d,logs:[...d.logs.filter(l=>l.workoutId!==w.id),log]};
     } else if(action==='check-in'){
       if(user.role!=='client')throw new PortalError('Only the client can submit a check-in.',403);
@@ -218,7 +224,15 @@ export async function changeData(user:Identity,b:Record<string,unknown>){
     } else throw new PortalError('Unknown action.');
     return {value:d,result:d};
   };
-  if(typeof action==='string'&&['save-workout','log-workout','log-exercise','complete-workout','reopen-workout','delete-workout','archive-workout'].includes(action))return changeTraining(client.id,apply);
+  if(typeof action==='string'&&['save-workout','log-workout','log-exercise','complete-workout','reopen-workout','delete-workout','archive-workout'].includes(action)){
+    const saved=await changeTraining(client.id,apply);
+    const completed=saved.logs.find(l=>l.completionId===completionId);
+    const workout=completed&&saved.workouts.find(w=>w.id===completed.workoutId);
+    if(workout&&user.role==='client'&&client.active){
+      after(async()=>{try{await followUp(client,workout)}catch{console.error('Workout follow-up failed')}});
+    }
+    return saved;
+  }
   const saved=await update<ClientData,ClientData>(dataPath(client.id),emptyClientData(),apply);
   return withTraining(client.id,saved);
 }
@@ -400,4 +414,36 @@ export async function viewPaymentReceipt(user:Identity,clientId:unknown,paymentI
  const data=await getClientData(client.id),payment=data.squashPayments.find(p=>p.id===id);
  if(!payment?.receipt)throw new PortalError('Receipt not found.',404);
  return receiptHtml(payment,payment.receipt,true);
+}
+
+// Only the request whose completion ID was committed can dispatch the check-in.
+async function followUp(client:ClientProfile,workout:Workout){
+  const pass=process.env.GMAIL_APP_PASSWORD?.replace(/\s/g,'');
+  if(!pass)throw Error('Mail unavailable');
+  const smtp=nodemailer.createTransport({host:'smtp.gmail.com',port:465,secure:true,auth:{user:OWNER,pass},connectionTimeout:5000,greetingTimeout:5000,socketTimeout:10000});
+  const from={name:'Tuwin Herath Coaching',address:OWNER};
+  const message=checkInMessage(client.name);
+  const email=smtp.sendMail({from,to:client.email,replyTo:OWNER,subject:'How did your workout go?',text:message}).then(info=>info.accepted.length>0).catch(()=>false);
+  const whatsapp=sendWhatsApp(client);
+  const [mailed,sent]=await Promise.all([email,whatsapp]);
+  if(!mailed)console.error('Workout check-in email failed');
+  if(mailed&&sent)return;
+  const link=whatsappLink(client.phone,client.name);
+  await smtp.sendMail({from,to:OWNER,subject:'Workout follow-up · '+client.name.replace(/[\r\n]/g,' '),
+    text:[client.name+' completed '+workout.title+'.',mailed?'Email accepted by Gmail.':'Email failed. Please contact '+client.email+'.',
+      sent?'WhatsApp accepted.':link?'If the client agreed to WhatsApp follow-ups, open this link and tap Send.\n'+link:'No usable WhatsApp number. Check the client profile.',message].join('\n\n')});
+}
+
+// The approved English template uses one body parameter for the client's first name.
+async function sendWhatsApp(client:ClientProfile){
+  const {WHATSAPP_PHONE_NUMBER_ID:id,WHATSAPP_ACCESS_TOKEN:token,WHATSAPP_WORKOUT_TEMPLATE:template,WHATSAPP_GRAPH_VERSION:version}=process.env;
+  const phone=whatsappLink(client.phone,client.name).split('?')[0].split('/').pop();
+  if(!client.whatsappOptIn||!phone||!token||!template||!id||!/^\d+$/.test(id)||!version||!/^v\d+\.\d+$/.test(version))return false;
+  try{
+    const response=await fetch('https://graph.facebook.com/'+version+'/'+id+'/messages',{
+      method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},signal:AbortSignal.timeout(7000),
+      body:JSON.stringify({messaging_product:'whatsapp',to:phone,type:'template',template:{name:template,language:{code:process.env.WHATSAPP_TEMPLATE_LANGUAGE||'en_US'},components:[{type:'body',parameters:[{type:'text',text:client.name.trim().split(/\s+/)[0]}]}]}})
+    });
+    return response.ok&&!!(await response.json()).messages?.[0]?.id;
+  }catch{return false}
 }
