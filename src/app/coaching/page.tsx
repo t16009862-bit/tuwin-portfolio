@@ -1,13 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import SquashProShop from './SquashProShop';
 import CoachingBooking from './CoachingBooking';
 import CoachingServices, { WhatsAppLink } from './CoachingServices';
 import { defaultCoaching } from '@/lib/coaching';
 import { getCoachingSettings } from '@/lib/coaching-server';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
-  title: 'Squash, Strength & Online Coaching | Tuwin Herath',
-  description: 'Private one-to-one squash coaching with professional PSA athlete and WSF Level 1 coach Tuwin Herath. Adult recreational and junior squash, strength and conditioning, and online coaching programmes.',
+  title: 'Squash Pro Shop & Coaching | Tuwin Herath',
+  description: 'Private one-to-one squash coaching with professional PSA athlete and WSF Level 1 coach Tuwin Herath. Adult recreational and junior squash, strength and conditioning, online coaching and squash gear including rackets, grips and shoes.',
   alternates: { canonical: '/coaching' },
 };
 export default async function CoachingPage() {
@@ -40,13 +41,18 @@ export default async function CoachingPage() {
             <a href="#strength-conditioning" className="mt-3 ml-0 inline-flex rounded-full border border-cyan-accent px-7 py-3 text-sm font-bold uppercase tracking-wider text-cyan-accent hover:bg-cyan-accent hover:text-black sm:ml-3">Strength & Conditioning</a>
             <a href="#online-coaching" className="mt-3 ml-0 inline-flex rounded-full border border-cyan-accent px-7 py-3 text-sm font-bold uppercase tracking-wider text-cyan-accent hover:bg-cyan-accent hover:text-black sm:ml-3">Online Coaching</a>
           </div>
-          <div className="overflow-hidden rounded-2xl border border-white/10">
+          <div className="relative overflow-hidden rounded-2xl border border-white/10">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={settings.HeroPhotoURL} alt="Tuwin Herath during his international squash experience" className="aspect-[5/4] w-full object-cover object-[center_68%]" />
+            <a href="#pro-shop" className="absolute inset-x-3 bottom-3 flex min-h-12 items-center justify-between rounded-xl border border-cyan-accent/60 bg-[#07111b]/95 px-4 py-2 text-sm font-bold text-white hover:border-white focus-visible:outline-2 focus-visible:outline-white">
+              <span className="flex items-center gap-2"><svg aria-hidden="true" width="19" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="text-cyan-accent"><path d="M4 7h16l1 14H3L4 7Z M8 10V6a4 4 0 0 1 8 0v4"/></svg>Squash Pro Shop</span>
+              <span className="text-cyan-accent">Shop gear ↓</span>
+            </a>
           </div>
         </section>
         <CoachingBooking />
         <CoachingServices settings={settings} />
+        <SquashProShop />
         <footer className="mt-12 border-t border-white/10 py-7 text-sm text-slate-400">Contact: <a href="mailto:tuwinosanda@gmail.com" className="text-cyan-accent underline">tuwinosanda@gmail.com</a> · <Link href="/" className="hover:text-white">tuwinh.com</Link></footer>
       </div>
     </main>

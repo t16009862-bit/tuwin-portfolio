@@ -26,6 +26,7 @@ export default function CoachingServices({ settings }: { settings: CoachingSetti
   async function reply(input:string){
     const q=input.toLowerCase();
     const link=(text:string,title:string,url:string)=>({text,officialSources:[{title,url}]});
+    if (/\b(racquets?|rackets?|grips?|shoes?|equipment|gear|pro shop|strings?)\b/.test(q) && !/grip technique|how to hold/.test(q)) return link('Browse rackets, grips, indoor shoes and accessories. Choose an item to ask Tuwin about stock and the current price on WhatsApp.','Squash Pro Shop','#pro-shop');
     const profile=(text:string)=>link(text,'Explore Tuwin’s profile','/');
     const about='Tuwin Herath is a Sri Lankan national team squash player, PSA professional and WSF Level 1 coach. ';
     const more='For more details, use Talk to Tuwin below.';
