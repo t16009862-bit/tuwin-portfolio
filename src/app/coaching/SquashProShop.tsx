@@ -2,6 +2,11 @@ import RacketView from './RacketView';
 import { fetchWorkbook, getSheetRows } from '@/lib/sheet';
 
 const defaults = {
+  "Racket 1 angle URL": "/shop/topview.webp",
+  "Racket 1 strings URL": "/shop/stringbed.webp",
+  "Racket 1 throat URL": "/shop/throat.webp",
+  "Racket 1 grip URL": "/shop/shaftcrown.webp",
+  "Racket 2 angle URL": "/shop/angle.webp",
   "Racket 1": "Tecnifibre X-TOP 125 V1",
   "Racket 1 price": "LKR 35,000",
   "Racket 1 photo URL": "/shop/xtop-v1.webp",
@@ -49,7 +54,15 @@ export default async function SquashProShop() {
         const src=/^(https:\/\/|\/(?!\/))/.test(photo)?photo:defaults[`${key} photo URL` as keyof typeof defaults];
         const message='Hi Tuwin, I’m interested in '+name+' (Rackets) from your Squash Pro Shop. Could you confirm availability and price?';
         return <article key={key} className="min-w-0 rounded-2xl border border-white/10 bg-[#0c131d] p-4 sm:p-6">
-          <RacketView name={name} src={src} v2={key==='Racket 2'}/>
+          <RacketView name={name} photos={[
+            ['Front',src],
+            ...(key==='Racket 1' ? [
+              ['From the grip',items['Racket 1 angle URL']],
+              ['Strings',items['Racket 1 strings URL']],
+              ['Throat',items['Racket 1 throat URL']],
+              ['Grip',items['Racket 1 grip URL']]
+            ] : [['Side angle',items['Racket 2 angle URL']]])
+          ].filter(([,url])=>/^(https:\/\/|\/(?!\/))/.test(url))}/>
           <h3 className="mt-5 text-xl font-bold sm:text-2xl">{name}</h3>
           <div className="my-4 flex flex-wrap items-center justify-between gap-3">
             <strong className="text-lg text-cyan-accent">{items[`${key} price` as keyof typeof items]}</strong>
