@@ -56,15 +56,21 @@ function draw(c:HTMLCanvasElement,parts:Part[],yaw:number,pitch:number,zoom:numb
     const start=project(a),end=project(b);
     return {start,end,width,color,depth:(start[2]+end[2])/2+width/2};
   }).sort((a,b)=>a.depth-b.depth);
+  // Draw continuous outer edges before the enamel to avoid seams between segments.
+  for(const {start,end,width} of lines){
+    if(width<3)continue;
+    ctx.beginPath();ctx.moveTo(start[0],start[1]);ctx.lineTo(end[0],end[1]);
+    ctx.lineWidth=width+1;ctx.strokeStyle='#8793a5';ctx.stroke();
+  }
   for(const {start:[x,y],end:[u,v],width,color} of lines){
     function stroke(w:number,fill:string,dx=0){
       if(!ctx)return;
       ctx.beginPath();ctx.moveTo(x+dx,y);ctx.lineTo(u+dx,v);
       ctx.lineWidth=w;ctx.strokeStyle=fill;ctx.stroke();
     }
-    if(width>3)stroke(width,'#909aa9');
-    stroke(width*.9,color,-width*.04);
-    if(width>3)stroke(width*.24,'#ffffff50',-width*.22);
+
+    stroke(width*.94,color,-width*.04);
+    if(width>3)stroke(width*.24,'#ffffff35',-width*.22);
   }
 }
 
