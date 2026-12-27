@@ -87,6 +87,11 @@ export default function CoachingBooking() {
             <h3 className="text-sm font-bold uppercase tracking-wider text-cyan-accent">International junior development experience</h3>
             <p className="mt-2 leading-relaxed text-slate-300">{settings.JuniorExperience}</p>
           </div>
+          <div className="mt-6 rounded-2xl border border-cyan-accent/30 bg-cyan-accent/5 p-5 sm:p-6" aria-labelledby="junior-travel-policy">
+            <h3 id="junior-travel-policy" className="text-lg font-bold text-white">Training continuity while Tuwin is on tour</h3>
+            <p className="mt-3 text-sm leading-relaxed text-slate-200">{settings.JuniorTravelPolicy}</p>
+            <p className="mt-3 text-sm leading-relaxed text-slate-200">{settings.JuniorRemoteSupportPolicy}</p>
+          </div>
           <p className="mt-5 text-sm text-slate-300">Choose private technical coaching, focused sparring or shared coaching with a sibling or friends. Groups are matched by ability and limited to four players.</p>
           <label className="mt-4 block max-w-xs text-sm font-bold">Court location<select className={inputClass+' mt-2'} value={venue} onChange={e=>setVenue(e.target.value as CourtVenue)}>{courtVenues.map(c=><option key={c.key} value={c.key}>{c.label}</option>)}</select></label>
         </div>
@@ -125,6 +130,7 @@ export default function CoachingBooking() {
             <li>Cancel at least 24 hours before the session; late cancellations are chargeable.</li>
             <li>Four-session packages: complete within 30 days. Eight-session packages: within 60 days.</li>
             <li>{coachingLimitText} Coaching days are arranged by mutual agreement.</li>
+            {isJunior && <><li>{settings.JuniorTravelPolicy}</li><li>{settings.JuniorRemoteSupportPolicy}</li></>}
           </ul>
           <p className="mt-5 text-sm text-slate-300">No payment is collected when sending a request.</p>
           <div className="mt-6 rounded-xl border border-white/10 bg-[#111c2b] p-4 sm:p-5">
@@ -158,7 +164,7 @@ export default function CoachingBooking() {
             <p className="mt-1 text-xs">One session per day; court rental separate. Final amount confirmed before payment.</p>
           </div>
           {isJunior && <label className="flex items-start gap-3 text-sm text-slate-300"><input className="mt-1 size-4 accent-cyan-400" name="guardianConsent" type="checkbox" required />I am a parent, guardian or authorised adult arranging the session for the participating junior player(s).</label>}
-          <label className="flex items-start gap-3 text-sm text-slate-300"><input className="mt-1 size-4 accent-cyan-400" name="terms" type="checkbox" required />I accept the booking terms and understand this is a request, not a confirmed booking. Tuwin may contact me using the details provided.</label>
+          <label className="flex items-start gap-3 text-sm text-slate-300"><input className="mt-1 size-4 accent-cyan-400" name="terms" type="checkbox" required />I accept the booking terms{isJunior ? ', including Tuwin’s tour schedule and the remote training arrangements,' : ''} and understand this is a request, not a confirmed booking. Tuwin may contact me using the details provided.</label>
           <button className="w-full rounded-full bg-cyan-accent px-5 py-4 text-sm font-black uppercase tracking-wider text-black hover:bg-white disabled:cursor-not-allowed disabled:opacity-50" disabled={busy || !ready} type="submit">{busy ? 'Sending…' : !loaded ? 'Loading booking form…' : 'Send booking request'}</button>
           {loaded && !ready && <p role="alert" className="text-sm text-orange-300">Online booking is temporarily unavailable. <a href="mailto:tuwinosanda@gmail.com?subject=Coaching%20request" className="underline">Email Tuwin directly.</a></p>}
           {status && <p role="status" aria-live="polite" className={'rounded-lg border p-4 text-sm ' + (successful ? 'border-cyan-400/40 text-cyan-200' : 'border-white/20 text-white')}>{status}</p>}

@@ -37,6 +37,7 @@ export default function CoachingServices({ settings }: { settings: CoachingSetti
       const last=rows.at(-1);
       return link(last&&!/best|highest|peak|high\b/.test(q)?'Latest ranking listed on this website: #'+last.ranking+' on '+last.date+'. Check PSA for the latest official ranking.':'Check the PSA rankings for verified ranking information.','PSA rankings','https://www.psasquashtour.com/rankings/');
     }
+    if (/\b(away|on tour|travel|remote support|training plan|reschedul\w*|absen\w*|foc)\b/.test(q) && /junior|child|kid|parent|guardian|coaching|session|training|away|on tour|foc/.test(q)) return link(settings.JuniorTravelPolicy+'\n\n'+settings.JuniorRemoteSupportPolicy, 'Junior coaching travel policy','#junior-travel-policy');
     if(/tournament|result|match history|competition|podium/.test(q)){
       const d=await fetch('/api/tournaments').then(r=>r.json());
       const upcoming=/next|upcoming|future/.test(q);
