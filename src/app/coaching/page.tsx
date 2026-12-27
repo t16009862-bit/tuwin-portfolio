@@ -54,6 +54,20 @@ export default async function CoachingPage() {
         </section>
         <CoachingBooking />
         <MeetingBooking title={settings.JuniorMeetingTitle} description={settings.JuniorMeetingDescription}/>
+        <section id="setmore-booking" aria-labelledby="setmore-booking-title" className="mt-12 scroll-mt-40 rounded-2xl border border-cyan-accent/30 bg-white/5 p-5 sm:p-8 md:scroll-mt-24">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-3xl">
+              <h2 id="setmore-booking-title" className="text-2xl font-black uppercase tracking-wide sm:text-3xl">Book through Setmore</h2>
+              <p className="mt-3 leading-relaxed text-slate-300">Choose a service and available time directly in Tuwin’s Setmore scheduler. Direct bookings are recorded in Setmore, not in the consultation request form above.</p>
+              <p className="mt-3 text-sm text-orange-300">Direct Setmore bookings are automatically scheduled. For a consultation requiring Tuwin’s approval, use the request form above instead.</p>
+            </div>
+            <a href="https://rsbytuwin.setmore.com" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full border border-cyan-accent px-5 py-3 text-sm font-bold text-cyan-accent hover:bg-cyan-accent hover:text-black">Open in new tab</a>
+          </div>
+          <details className="mt-6 overflow-hidden rounded-xl border border-white/15 bg-[#111c2b]">
+            <summary className="cursor-pointer select-none px-5 py-4 font-bold text-cyan-accent focus-visible:outline-2 focus-visible:outline-cyan-accent">Open booking form</summary>
+            <iframe src="https://rsbytuwin.setmore.com" title="Tuwin’s Setmore booking form" loading="lazy" allow="web-share" referrerPolicy="strict-origin-when-cross-origin" className="h-[min(900px,85dvh)] min-h-[540px] w-full border-0 bg-white" />
+          </details>
+        </section>
         <CoachingServices settings={settings} />
         <SquashProShop />
         <footer className="mt-12 border-t border-white/10 py-7 text-sm text-slate-400">Contact: <a href="mailto:tuwinosanda@gmail.com" className="text-cyan-accent underline">tuwinosanda@gmail.com</a> · <Link href="/" className="hover:text-white">tuwinh.com</Link></footer>
