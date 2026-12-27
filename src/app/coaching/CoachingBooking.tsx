@@ -91,6 +91,7 @@ export default function CoachingBooking() {
             <h3 id="junior-travel-policy" className="text-lg font-bold text-white">Training continuity while Tuwin is on tour</h3>
             <p className="mt-3 text-sm leading-relaxed text-slate-200">{settings.JuniorTravelPolicy}</p>
             <p className="mt-3 text-sm leading-relaxed text-slate-200">{settings.JuniorRemoteSupportPolicy}</p>
+            <a href="#meeting" className="mt-4 inline-flex rounded-full bg-cyan-accent px-5 py-3 text-sm font-bold text-black hover:bg-white">Book a meeting</a>
           </div>
           <p className="mt-5 text-sm text-slate-300">Choose private technical coaching, focused sparring or shared coaching with a sibling or friends. Groups are matched by ability and limited to four players.</p>
           <label className="mt-4 block max-w-xs text-sm font-bold">Court location<select className={inputClass+' mt-2'} value={venue} onChange={e=>setVenue(e.target.value as CourtVenue)}>{courtVenues.map(c=><option key={c.key} value={c.key}>{c.label}</option>)}</select></label>

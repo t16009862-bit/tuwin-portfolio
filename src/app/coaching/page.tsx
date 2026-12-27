@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import SquashProShop from './SquashProShop';
 import CoachingBooking from './CoachingBooking';
+import MeetingBooking from './MeetingBooking';
 import CoachingServices, { WhatsAppLink } from './CoachingServices';
 import { defaultCoaching } from '@/lib/coaching';
 import { getCoachingSettings } from '@/lib/coaching-server';
@@ -39,6 +40,7 @@ export default async function CoachingPage() {
             <a href="#rates" className="mt-7 inline-flex rounded-full bg-cyan-accent px-7 py-3 text-sm font-bold uppercase tracking-wider text-black hover:bg-white">Recreational Play & Coaching</a>
             <a href="#junior-programme" className="mt-3 ml-0 inline-flex rounded-full border border-cyan-accent px-7 py-3 text-sm font-bold uppercase tracking-wider text-cyan-accent hover:bg-cyan-accent hover:text-black sm:ml-3">Junior programme</a>
             <a href="#strength-conditioning" className="mt-3 ml-0 inline-flex rounded-full border border-cyan-accent px-7 py-3 text-sm font-bold uppercase tracking-wider text-cyan-accent hover:bg-cyan-accent hover:text-black sm:ml-3">Strength & Conditioning</a>
+            <a href="#meeting" className="mt-3 ml-0 inline-flex rounded-full border border-cyan-accent px-7 py-3 text-sm font-bold uppercase tracking-wider text-cyan-accent hover:bg-cyan-accent hover:text-black sm:ml-3">Book a meeting</a>
             <a href="#online-coaching" className="mt-3 ml-0 inline-flex rounded-full border border-cyan-accent px-7 py-3 text-sm font-bold uppercase tracking-wider text-cyan-accent hover:bg-cyan-accent hover:text-black sm:ml-3">Online Coaching</a>
           </div>
           <div className="relative overflow-hidden rounded-2xl border border-white/10">
@@ -51,6 +53,7 @@ export default async function CoachingPage() {
           </div>
         </section>
         <CoachingBooking />
+        <MeetingBooking title={settings.JuniorMeetingTitle} description={settings.JuniorMeetingDescription}/>
         <CoachingServices settings={settings} />
         <SquashProShop />
         <footer className="mt-12 border-t border-white/10 py-7 text-sm text-slate-400">Contact: <a href="mailto:tuwinosanda@gmail.com" className="text-cyan-accent underline">tuwinosanda@gmail.com</a> · <Link href="/" className="hover:text-white">tuwinh.com</Link></footer>
