@@ -16,6 +16,16 @@ export const defaultCoaching = {
   "HeroPhotoURL": "/coaching-world-champions.webp",
   "EliteExperience": "Tuwin has trained and sparred with two former world No. 1s: Paul Coll, world mixed doubles champion, and Grégory Gaultier, the 2015 men’s singles world champion. He brings insights from these world-class training experiences and his own professional PSA career into every coaching session.",
   "JuniorCoachingFee": "7500",
+  "JuniorBuddyDiscountPercent": "21",
+  "JuniorBuddyDescription": "Shared coaching for two children of similar ability, with technical feedback, movement drills and guided rallies.",
+  "JuniorTrioDescription": "Small-group coaching for three children of similar ability, with rotating drills and guided play.",
+  "JuniorGroupDescription": "Shared coaching for four children of similar ability, with structured drills, individual feedback and conditioned games.",
+  "JuniorTrio1Fee": "13500",
+  "JuniorTrio4Fee": "51000",
+  "JuniorTrio8Fee": "96000",
+  "JuniorGroup1Fee": "16000",
+  "JuniorGroup4Fee": "60000",
+  "JuniorGroup8Fee": "112000",
   "JuniorSparringFee": "10000",
   "JuniorSparring4Fee": "37399",
   "JuniorSparring8Fee": "69399",
@@ -42,10 +52,10 @@ export const defaultCoaching = {
 };
 
 export type CoachingSettings = typeof defaultCoaching;
-export const keys = ['first-serve', 'foundation', 'complete', 'junior-coaching-1', 'junior-coaching-4', 'junior-coaching-8', 'junior-sparring-1', 'junior-sparring-4', 'junior-sparring-8'] as const;
+export const keys = ['first-serve', 'foundation', 'complete', 'junior-coaching-1', 'junior-coaching-4', 'junior-coaching-8', 'junior-sparring-1', 'junior-sparring-4', 'junior-sparring-8', 'junior-buddy-1', 'junior-buddy-4', 'junior-buddy-8', 'junior-trio-1', 'junior-trio-4', 'junior-trio-8', 'junior-group-1', 'junior-group-4', 'junior-group-8'] as const;
 export type PackageKey = (typeof keys)[number];
-export type Program = 'adult' | 'junior-coaching' | 'junior-sparring';
-export type CoachingPackage = { key: PackageKey; name: string; sessions: number; fee: number; description: string; validity: string; program: Program };
+export type Program = 'adult' | 'junior-coaching' | 'junior-sparring' | 'junior-buddy' | 'junior-trio' | 'junior-group';
+export type CoachingPackage = { key: PackageKey; name: string; sessions: number; fee: number; description: string; validity: string; program: Program; players?: number; savingPercent?: number; individualTotal?: number };
 export function getPackages(settings: CoachingSettings): CoachingPackage[] {
   const adult: CoachingPackage[] = [
     { program: 'adult', key: keys[0], name: 'First Serve', sessions: 1, fee: Number(settings.FirstServeFee), description: settings.FirstServeDescription, validity: 'Single 60-minute session' },
@@ -60,9 +70,18 @@ export function getPackages(settings: CoachingSettings): CoachingPackage[] {
       sessions: p.sessions, fee: i === 0 ? base : bundleFees ? bundleFees[i - 1] : Math.round(base * p.fee / single),
       description: focuses[i], validity: p.validity
     }));
-  return [...adult,
-    ...makeJunior('junior-coaching', Number(settings.JuniorCoachingFee), 'Junior Coaching', [settings.JuniorCoaching1Focus, settings.JuniorCoaching4Focus, settings.JuniorCoaching8Focus], [keys[3], keys[4], keys[5]]),
-    ...makeJunior('junior-sparring', Number(settings.JuniorSparringFee), 'Junior Sparring', [settings.JuniorSparring1Focus, settings.JuniorSparring4Focus, settings.JuniorSparring8Focus], [keys[6], keys[7], keys[8]], [Number(settings.JuniorSparring4Fee), Number(settings.JuniorSparring8Fee)])
+  const privateJunior = makeJunior('junior-coaching', Number(settings.JuniorCoachingFee), 'Junior Coaching', [settings.JuniorCoaching1Focus, settings.JuniorCoaching4Focus, settings.JuniorCoaching8Focus], [keys[3], keys[4], keys[5]]);
+  const buddyDiscount = Number(settings.JuniorBuddyDiscountPercent);
+  const shared = (program: 'junior-buddy' | 'junior-trio' | 'junior-group', players: number, name: string, description: string, packageKeys: readonly PackageKey[], fees?: readonly number[]): CoachingPackage[] => privateJunior.map((p, i) => {
+    const individualTotal = players * p.fee;
+    const fee = fees ? fees[i] : Math.ceil(individualTotal * (100 - buddyDiscount) / 100);
+    return { program, players, key: packageKeys[i], name: `${name} (${players} players) — ${p.sessions} ${p.sessions === 1 ? 'session' : 'sessions'}`, sessions: p.sessions, fee, description, validity: p.validity, ...(fees ? {} : { savingPercent: buddyDiscount, individualTotal }) };
+  });
+  return [...adult, ...privateJunior,
+    ...makeJunior('junior-sparring', Number(settings.JuniorSparringFee), 'Junior Sparring', [settings.JuniorSparring1Focus, settings.JuniorSparring4Focus, settings.JuniorSparring8Focus], [keys[6], keys[7], keys[8]], [Number(settings.JuniorSparring4Fee), Number(settings.JuniorSparring8Fee)]),
+    ...shared('junior-buddy', 2, 'Buddy Coaching', settings.JuniorBuddyDescription, [keys[9],keys[10],keys[11]]),
+    ...shared('junior-trio', 3, 'Trio Coaching', settings.JuniorTrioDescription, [keys[12],keys[13],keys[14]], [Number(settings.JuniorTrio1Fee),Number(settings.JuniorTrio4Fee),Number(settings.JuniorTrio8Fee)]),
+    ...shared('junior-group', 4, 'Small Group Coaching', settings.JuniorGroupDescription, [keys[15],keys[16],keys[17]], [Number(settings.JuniorGroup1Fee),Number(settings.JuniorGroup4Fee),Number(settings.JuniorGroup8Fee)])
   ];
 }
 // Venue-inclusive package estimates; each booked coaching day is charged only once.
@@ -84,7 +103,10 @@ export function parseCoachingSettings(value: unknown): CoachingSettings | null {
   const out = { ...defaultCoaching };
   for (const key of Object.keys(defaultCoaching) as (keyof CoachingSettings)[]) {
     const str = String(data[key] ?? ((key.endsWith('VenueFee') || key.startsWith('Bank') || key.startsWith('Junior') || key.startsWith('Strength') || key.startsWith('Online') || key === 'HeroPhotoURL' || key === 'EliteExperience') ? defaultCoaching[key] : '')).trim();
-    if (key.endsWith('Fee') || key === 'TravelPerDay') {
+    if (key === 'JuniorBuddyDiscountPercent') {
+      if (!/^\d{1,2}$/.test(str) || Number(str) > 99) return null;
+      out[key] = str;
+    } else if (key.endsWith('Fee') || key === 'TravelPerDay') {
       if (!/^\d{1,7}$/.test(str) || Number(str) < (key === 'TravelPerDay' || key.endsWith('VenueFee') ? 0 : 1)) return null;
       out[key] = str;
     } else if (key === 'BankAccountNumber') {

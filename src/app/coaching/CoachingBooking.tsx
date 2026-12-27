@@ -29,7 +29,10 @@ export default function CoachingBooking() {
   const adult = packages.filter(p => p.program === 'adult');
   const juniorGroups = [
     { program: 'junior-coaching', label: 'Junior coaching', description: settings.JuniorCoachingDescription },
-    { program: 'junior-sparring', label: 'Junior sparring', description: settings.JuniorSparringDescription }
+    { program: 'junior-sparring', label: 'Junior sparring', description: settings.JuniorSparringDescription },
+    { program: 'junior-buddy', label: 'Buddy coaching · 2 players', description: settings.JuniorBuddyDescription },
+    { program: 'junior-trio', label: 'Trio coaching · 3 players', description: settings.JuniorTrioDescription },
+    { program: 'junior-group', label: 'Small group coaching · 4 players', description: settings.JuniorGroupDescription }
   ] as const;
   const pkg = packages.find(p => p.key === selected) ?? packages[0];
   const isJunior = pkg.program !== 'adult';
@@ -84,7 +87,7 @@ export default function CoachingBooking() {
             <h3 className="text-sm font-bold uppercase tracking-wider text-cyan-accent">International junior development experience</h3>
             <p className="mt-2 leading-relaxed text-slate-300">{settings.JuniorExperience}</p>
           </div>
-          <p className="mt-5 text-sm text-slate-300">Choose private technical coaching or focused sparring.</p>
+          <p className="mt-5 text-sm text-slate-300">Choose private technical coaching, focused sparring or shared coaching with a sibling or friends. Groups are matched by ability and limited to four players.</p>
           <label className="mt-4 block max-w-xs text-sm font-bold">Court location<select className={inputClass+' mt-2'} value={venue} onChange={e=>setVenue(e.target.value as CourtVenue)}>{courtVenues.map(c=><option key={c.key} value={c.key}>{c.label}</option>)}</select></label>
         </div>
         <div className="mt-6 grid gap-5 lg:grid-cols-2">
@@ -99,7 +102,9 @@ export default function CoachingBooking() {
                       <div><h4 className="font-bold text-white">{p.sessions} × 60-minute {p.sessions === 1 ? 'session' : 'sessions'}</h4><p className="text-xs text-slate-400">{p.validity}</p></div>
                       <p className="text-lg font-black text-cyan-accent">{money(price(p))}</p>
                     </div>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-300">{p.description}</p>
+                    {p.players && <p className="mt-2 text-xs text-slate-300">Total for {p.players} players · {money(p.fee / p.players)} per player (coaching only)</p>}
+                    {p.savingPercent !== undefined && p.individualTotal !== undefined && <div className="mt-2 rounded-lg border border-emerald-400/30 bg-emerald-400/10 p-3 text-sm text-emerald-200"><strong>Save {p.savingPercent}%</strong> on coaching fees vs. two individual packages · {money(p.individualTotal - p.fee)} saved</div>}
+                    {!p.players && <p className="mt-2 text-sm leading-relaxed text-slate-300">{p.description}</p>}
 
                     <a href="#booking" onClick={() => setSelected(p.key)} aria-label={'Request ' + p.name} className="mt-3 block rounded-full border border-cyan-accent py-2.5 text-center text-sm font-bold text-cyan-accent transition hover:bg-cyan-accent hover:text-black">{selected === p.key ? 'Request this package' : 'Select package'}</a>
                   </div>
@@ -152,7 +157,7 @@ export default function CoachingBooking() {
             <p>Estimated package total: <strong className="text-white">{money(price(pkg))}</strong></p>
             <p className="mt-1 text-xs">One session per day; court rental separate. Final amount confirmed before payment.</p>
           </div>
-          {isJunior && <label className="flex items-start gap-3 text-sm text-slate-300"><input className="mt-1 size-4 accent-cyan-400" name="guardianConsent" type="checkbox" required />I am the junior player’s parent or guardian, or an authorised adult arranging the session.</label>}
+          {isJunior && <label className="flex items-start gap-3 text-sm text-slate-300"><input className="mt-1 size-4 accent-cyan-400" name="guardianConsent" type="checkbox" required />I am a parent, guardian or authorised adult arranging the session for the participating junior player(s).</label>}
           <label className="flex items-start gap-3 text-sm text-slate-300"><input className="mt-1 size-4 accent-cyan-400" name="terms" type="checkbox" required />I accept the booking terms and understand this is a request, not a confirmed booking. Tuwin may contact me using the details provided.</label>
           <button className="w-full rounded-full bg-cyan-accent px-5 py-4 text-sm font-black uppercase tracking-wider text-black hover:bg-white disabled:cursor-not-allowed disabled:opacity-50" disabled={busy || !ready} type="submit">{busy ? 'Sending…' : !loaded ? 'Loading booking form…' : 'Send booking request'}</button>
           {loaded && !ready && <p role="alert" className="text-sm text-orange-300">Online booking is temporarily unavailable. <a href="mailto:tuwinosanda@gmail.com?subject=Coaching%20request" className="underline">Email Tuwin directly.</a></p>}
