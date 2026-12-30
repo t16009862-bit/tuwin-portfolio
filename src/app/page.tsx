@@ -1526,6 +1526,7 @@ export default function Home() {
               </svg>
               Official Letterhead
             </a>
+            <a href="/letterhead#logo-download" rel="nofollow" className="ml-2 mt-5 inline-flex min-h-11 items-center rounded-lg border border-white/50 px-4 py-2 text-sm font-semibold text-white hover:bg-white hover:text-black focus-visible:outline-2">Logo download</a>
             <div className="flex gap-4 mt-3">
               <a href="https://www.instagram.com/tuwin.herath?igsh=MjZmNG84NDF5dGdn
 " className="p-2 bg-white/5 rounded-full text-cyan-accent hover:bg-cyan-accent hover:text-black transition-all">
