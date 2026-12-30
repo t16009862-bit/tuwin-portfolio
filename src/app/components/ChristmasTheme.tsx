@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 const starts = Date.parse('2026-12-20T00:00:00+05:30');
 const ends = Date.parse('2027-01-08T00:00:00+05:30');
 const changeover = Date.parse('2026-12-26T00:00:00+05:30');
-const colors = ['#facd79','#e65c62','#77c6a0','#f5e6bb'];
+const colors = ['#ffffff','#bdbdbd','#ededed','#919191'];
 export function useHoliday() {
   const [phase, setPhase] = useState<'Christmas' | 'NewYear' | null>(null);
   useEffect(() => {
@@ -20,7 +20,7 @@ export function useHoliday() {
 }
 export default function ChristmasTheme() {
   const active = useHoliday();
-  const palette = active === 'NewYear' ? ['#facd79','#00e6f0','#fff0c7','#83c9ed'] : colors;
+  const palette = active === 'NewYear' ? ['#ffffff','#bdbdbd','#ededed','#919191'] : colors;
   if (!active) return null;
   return (
     <div className="th-christmas" data-season={active} aria-hidden="true">

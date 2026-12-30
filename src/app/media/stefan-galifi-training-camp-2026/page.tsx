@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function StephanGalifiTrainingReport() {
   return (
-    <main className="min-h-screen bg-[#06070a] px-4 py-10 text-white sm:px-7">
+    <main className="min-h-screen bg-[#000000] px-4 py-10 text-white sm:px-7">
       <article className="mx-auto max-w-4xl">
         <Link href="/media" className="text-sm text-cyan-400 hover:underline">← Media &amp; Press</Link>
         <p className="mt-8 text-xs font-bold uppercase tracking-[0.25em] text-cyan-300">Training Report · Mumbai · 29 November 2026</p>

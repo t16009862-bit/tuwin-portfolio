@@ -292,7 +292,7 @@ export default function Home() {
   ];
 
   return (
-    <div className={`relative min-h-screen bg-[#06070a] text-white font-sans selection:bg-cyan-accent selection:text-black ${isPageLoading ? 'h-[100svh] overflow-hidden' : ''}`}>
+    <div className={`relative min-h-screen bg-[#000000] text-white font-sans selection:bg-cyan-accent selection:text-black ${isPageLoading ? 'h-[100svh] overflow-hidden' : ''}`}>
       <div
         className="homepage-intro fixed inset-0 z-[200] grid place-items-center"
         role="status"
@@ -300,19 +300,8 @@ export default function Home() {
         aria-hidden={!isPageLoading}
         data-started={introStarted}
       >
-        <div className="homepage-intro-wordmark" aria-hidden="true">
-          <span className="homepage-intro-ball" />
-          {holiday && <span className="th-holiday-message">{settings.Holiday[holiday]}</span>}
-          <Image
-            src="/th-monogram.svg"
-            alt=""
-            width={1279}
-            height={970}
-            loading="eager"
-            className="pointer-events-none absolute bottom-full left-1/2 z-[1] mb-5 h-auto w-[clamp(3rem,10vw,6rem)] -translate-x-1/2 sm:mb-7"
-          />
-          <span className="homepage-intro-name">TUWIN</span>{' '}
-          <span className="homepage-intro-name text-cyan-accent">HERATH</span>
+        <div className="homepage-intro-mark" aria-hidden="true">
+          <Image src="/th-monogram.svg" alt="" width={1279} height={970} loading="eager" className="h-auto w-[clamp(7.5rem,23vw,14rem)]" />
         </div>
       </div>
 
@@ -327,7 +316,7 @@ export default function Home() {
           .site-header {
             -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
-            background: rgba(6, 7, 10, 0.97) !important;
+            background: rgba(0, 0, 0, 0.97) !important;
           }
           .aurora-bg,
           .grid-overlay,
@@ -338,7 +327,7 @@ export default function Home() {
           .glass-card-layered-orange {
             -webkit-backdrop-filter: none !important;
             backdrop-filter: none !important;
-            background: rgba(13, 17, 26, 0.96) !important;
+            background: rgba(20, 20, 20, 0.96) !important;
             box-shadow: none !important;
             transition: none !important;
           }
@@ -367,11 +356,10 @@ export default function Home() {
       <div className="wave-contour-pattern"></div>
 
       {/* Header & Navigation */}
-      <header className="site-header animate-slide-down sticky top-0 z-50 border-b border-white/5 bg-[#06070a]/80 backdrop-blur-md transition-all duration-300">
+      <header className="site-header animate-slide-down sticky top-0 z-50 border-b border-white/5 bg-[#000000]/80 backdrop-blur-md transition-all duration-300">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-3 py-4 sm:px-6 md:px-3 lg:gap-3 lg:px-6 xl:max-w-7xl xl:px-4">
           <a href="#home" className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm max-[359px]:text-xs font-bold uppercase tracking-widest text-white transition-colors hover:text-cyan-accent sm:gap-3 sm:text-xl md:gap-2 md:text-sm lg:text-base xl:gap-3 xl:text-xl">
-            <Image src="/th-monogram.svg" alt="" width={1279} height={970} className="h-auto w-7 shrink-0 sm:w-8 md:w-6 lg:w-7 xl:w-8" />
-            <span>{bioFirstName} <span className="text-cyan-accent text-gradient-cyan-solid font-extrabold">{bioLastName}</span></span>
+            <Image src="/th-monogram.svg" alt="Tuwin Herath home" width={1279} height={970} className="h-auto w-11 shrink-0 sm:w-12 md:w-11 lg:w-12 xl:w-14" />
           </a>
 
           {/* Desktop Navigation */}
@@ -419,7 +407,7 @@ export default function Home() {
         {/* Mobile Navigation Dropdown */}
         <div
           id="homepage-mobile-navigation"
-          className={`absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto md:hidden border-t border-white/5 bg-[#06070a] px-6 py-6 ${isMobileMenuOpen ? 'block opacity-100' : 'hidden opacity-0'
+          className={`absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto md:hidden border-t border-white/5 bg-[#000000] px-6 py-6 ${isMobileMenuOpen ? 'block opacity-100' : 'hidden opacity-0'
             }`}
         >
           <div className="flex flex-col gap-4 text-sm font-semibold uppercase tracking-[0.2em] text-slate-200">
@@ -479,7 +467,7 @@ export default function Home() {
             <div className="flex flex-col sm:flex-row sm:flex-wrap justify-center lg:justify-start gap-4 pt-4">
               <a
                 href="#career"
-                className="inline-flex items-center justify-center rounded-full bg-orange-accent px-8 py-4 text-xs font-bold uppercase tracking-[0.2em] text-white hover:bg-orange-600 hover:scale-[1.03] transition-all duration-300 shadow-lg shadow-orange-accent/35 cursor-pointer"
+                className="inline-flex items-center justify-center rounded-full bg-orange-accent px-8 py-4 text-xs font-bold uppercase tracking-[0.2em] text-black hover:bg-gray-300 hover:scale-[1.03] transition-all duration-300 shadow-lg shadow-orange-accent/35 cursor-pointer"
               >
                 View Achievements
               </a>
@@ -532,7 +520,7 @@ export default function Home() {
               <div className="absolute -bottom-10 -left-10 w-24 h-24 border border-white/5 rounded-full pointer-events-none opacity-20"></div>
 
               {/* Stylized Image Frame */}
-              <div className="relative h-80 w-80 sm:h-[400px] sm:w-[400px] overflow-hidden rounded-full border border-white/10 bg-gradient-to-b from-[#0e121d] to-[#06070a] p-3 shadow-2xl">
+              <div className="relative h-80 w-80 sm:h-[400px] sm:w-[400px] overflow-hidden rounded-full border border-white/10 bg-gradient-to-b from-[#171717] to-[#000000] p-3 shadow-2xl">
   <Image
     src={bio.profileImage}
     alt="Tuwin Herath Squash Athlete Profile Photo"
@@ -563,7 +551,7 @@ export default function Home() {
               onBlur={(event) => {
                 if (!event.currentTarget.contains(event.relatedTarget)) setSpotlightFocused(false);
               }}
-              className="overflow-hidden rounded-3xl border border-cyan-accent/30 bg-gradient-to-br from-[#122935] via-[#0c1721] to-[#0a1018] shadow-xl shadow-black/25">
+              className="overflow-hidden rounded-3xl border border-cyan-accent/30 bg-gradient-to-br from-[#252525] via-[#141414] to-[#111111] shadow-xl shadow-black/25">
               <div className="grid items-center gap-2 px-6 py-6 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6 md:px-10 md:py-9">
                 <a href={spotlight.website || "/sponsors"} target={spotlight.website ? "_blank" : undefined} rel={spotlight.website ? "noopener noreferrer" : undefined} aria-label={spotlight.website ? `Visit ${spotlight.name} website` : `View partners including ${spotlight.name}`} className="mx-auto flex h-36 w-full max-w-72 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-cyan-accent md:h-48">
                   <SponsorLogo src={spotlight.logo} alt="" width={288} height={192} unoptimized className="h-full w-full object-contain drop-shadow-[0_6px_16px_rgba(0,0,0,0.5)]" />
@@ -608,7 +596,7 @@ export default function Home() {
             ) : recentUpdates.length === 0 ? (
               <p className="col-span-full py-8 text-sm text-slate-400" role="status">Latest updates are unavailable.</p>
             ) : recentUpdates.slice(0, 2).map((item) => (
-              <article key={item.url} className="flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#0c131d] p-4 shadow-lg transition-colors hover:border-cyan-accent/40 sm:p-5">
+              <article key={item.url} className="flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-white/10 bg-[#151515] p-4 shadow-lg transition-colors hover:border-cyan-accent/40 sm:p-5">
                 <div>
                   <div className="mb-3 flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-widest">
                     <span className="rounded-full bg-cyan-accent/10 px-2.5 py-1 text-cyan-accent">{item.source || 'Latest News'}</span>
@@ -618,7 +606,7 @@ export default function Home() {
                     href={item.pageUrl || item.url}
                     target={(item.pageUrl || item.url).startsWith('http') ? '_blank' : undefined}
                     rel={(item.pageUrl || item.url).startsWith('http') ? 'noopener noreferrer' : undefined}
-                    className="group mb-4 block overflow-hidden rounded-xl border border-white/10 bg-[#080d15] p-1 text-center transition-colors hover:border-cyan-accent/60"
+                    className="group mb-4 block overflow-hidden rounded-xl border border-white/10 bg-[#101010] p-1 text-center transition-colors hover:border-cyan-accent/60"
                     aria-label={item.pageUrl ? `Open full newspaper page: ${item.title}` : `Read ${item.title}`}
                   >
                     <CoveragePhoto
@@ -630,7 +618,7 @@ export default function Home() {
                         if (!event.currentTarget.src.endsWith('/tuwin-profile-2026.jpg')) event.currentTarget.src = '/tuwin-profile-2026.jpg';
                       }}
                     />
-                    {item.pageUrl && <span className="block bg-[#0b111b] px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-cyan-accent">Tap to read the full newspaper page</span>}
+                    {item.pageUrl && <span className="block bg-[#121212] px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-cyan-accent">Tap to read the full newspaper page</span>}
                   </a>
                   <h3 className="text-base font-extrabold uppercase leading-snug text-white sm:text-lg">{item.title}</h3>
                   {!item.pageUrl && <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-slate-300 sm:text-sm">{item.description}</p>}
@@ -657,9 +645,9 @@ export default function Home() {
 
         {/* Impact Beyond Competition */}
         <section className="py-20 border-b border-white/5 relative overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(34,211,238,0.08),transparent_42%)] pointer-events-none"></div>
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.08),transparent_42%)] pointer-events-none"></div>
 
-          <div className="relative z-10 overflow-hidden rounded-3xl border border-cyan-accent/20 bg-[#0b111b] shadow-2xl shadow-cyan-950/20">
+          <div className="relative z-10 overflow-hidden rounded-3xl border border-cyan-accent/20 bg-[#121212] shadow-2xl shadow-black/20">
             <div className="absolute right-0 top-0 select-none text-[5rem] sm:text-[8rem] font-black uppercase leading-none tracking-tighter text-white/[0.025] pointer-events-none">
               IMPACT
             </div>
@@ -956,7 +944,7 @@ export default function Home() {
 
                       <div className="space-y-3">
                         {highlight.title && (
-                          <span className={`inline-block rounded-full px-3 py-1 text-[9px] font-extrabold uppercase tracking-widest ${isOrange ? 'bg-orange-accent text-white' : 'bg-cyan-accent text-black'}`}>
+                          <span className={`inline-block rounded-full px-3 py-1 text-[9px] font-extrabold uppercase tracking-widest ${isOrange ? 'bg-orange-accent text-black' : 'bg-cyan-accent text-black'}`}>
                             {highlight.title}
                           </span>
                         )}
@@ -1131,7 +1119,7 @@ export default function Home() {
               <h4 className="text-lg font-extrabold uppercase tracking-wider text-white mb-4">Competency Blueprint</h4>
               <div className="space-y-3">
                 {competencyPoints.map((point, idx) => (
-                  <div key={idx} className="flex items-center gap-3 rounded-xl border border-white/5 bg-[#0d111a] px-4 py-3.5 hover:border-cyan-accent/30 transition-all duration-300">
+                  <div key={idx} className="flex items-center gap-3 rounded-xl border border-white/5 bg-[#141414] px-4 py-3.5 hover:border-cyan-accent/30 transition-all duration-300">
                     <div className="h-2.5 w-2.5 rounded-full bg-cyan-accent shadow-sm shadow-cyan-accent"></div>
                     <span className="text-xs uppercase font-bold tracking-wider text-slate-200">{point}</span>
                   </div>
@@ -1144,7 +1132,7 @@ export default function Home() {
               <div className="border-l-2 border-cyan-accent/20 pl-6 space-y-6 py-2">
                 {trainingHistory.map((item, idx) => (
                   <div key={idx} className="relative group">
-                    <div className="absolute -left-[31px] top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#06070a] border-2 border-cyan-accent">
+                    <div className="absolute -left-[31px] top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#000000] border-2 border-cyan-accent">
                       <div className="h-1.5 w-1.5 rounded-full bg-cyan-accent"></div>
                     </div>
                     <div>
@@ -1196,10 +1184,10 @@ export default function Home() {
                     {/* Node Dot */}
                     <div
                       className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all duration-300 ${isActive
-                        ? 'bg-[#06070a] border-cyan-accent scale-110 shadow-lg shadow-cyan-accent/20'
+                        ? 'bg-[#000000] border-cyan-accent scale-110 shadow-lg shadow-cyan-accent/20'
                         : isVisited
                           ? 'bg-cyan-accent/10 border-cyan-accent/60 hover:border-cyan-accent'
-                          : 'bg-[#06070a] border-white/20 hover:border-white/50'
+                          : 'bg-[#000000] border-white/20 hover:border-white/50'
                         }`}
                     >
                       <span className={`text-xs font-black transition-colors ${isActive ? 'text-cyan-accent font-black' : 'text-slate-400 group-hover:text-white'
@@ -1226,7 +1214,7 @@ export default function Home() {
 
             {/* Selected Highlight Detail Card */}
             <div className="relative overflow-hidden">
-              <div className="glass-card-layered p-8 border border-cyan-accent/20 bg-gradient-to-br from-cyan-accent/5 via-[#0d111a] to-transparent rounded-2xl shadow-xl transition-all duration-500 transform hover:scale-[1.01]">
+              <div className="glass-card-layered p-8 border border-cyan-accent/20 bg-gradient-to-br from-cyan-accent/5 via-[#141414] to-transparent rounded-2xl shadow-xl transition-all duration-500 transform hover:scale-[1.01]">
                 <div className="absolute right-6 top-4 text-7xl font-black text-white/5 select-none pointer-events-none">
                   {timelineData[selectedYearIndex].year}
                 </div>
@@ -1269,7 +1257,7 @@ export default function Home() {
                 {testimonials.map((testimonial) => (
                   <article
                     key={`${testimonial.name}-${testimonial.sortOrder}`}
-                    className="glass-card-layered relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.06] via-[#0d111a] to-cyan-accent/[0.04] p-6 sm:p-9"
+                    className="glass-card-layered relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.06] via-[#141414] to-cyan-accent/[0.04] p-6 sm:p-9"
                   >
                     <div className="absolute right-6 top-0 select-none font-serif text-[9rem] leading-none text-cyan-accent/10" aria-hidden="true">
                       &ldquo;
@@ -1458,7 +1446,7 @@ export default function Home() {
                     name="name"
                     value={inquiryForm.name}
                     onChange={(e) => setInquiryForm({ ...inquiryForm, name: e.target.value })}
-                    className="w-full rounded-xl border border-white/10 bg-[#06070a] px-4 py-3 text-sm text-white focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none transition-all duration-300"
+                    className="w-full rounded-xl border border-white/10 bg-[#000000] px-4 py-3 text-sm text-white focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none transition-all duration-300"
                     placeholder="Enter your name"
                     required
                   />
@@ -1474,7 +1462,7 @@ export default function Home() {
                     name="email"
                     value={inquiryForm.email}
                     onChange={(e) => setInquiryForm({ ...inquiryForm, email: e.target.value })}
-                    className="w-full rounded-xl border border-white/10 bg-[#06070a] px-4 py-3 text-sm text-white focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none transition-all duration-300"
+                    className="w-full rounded-xl border border-white/10 bg-[#000000] px-4 py-3 text-sm text-white focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none transition-all duration-300"
                     placeholder="Enter your email"
                     required
                   />
@@ -1490,7 +1478,7 @@ export default function Home() {
                     rows={4}
                     value={inquiryForm.message}
                     onChange={(e) => setInquiryForm({ ...inquiryForm, message: e.target.value })}
-                    className="w-full rounded-xl border border-white/10 bg-[#06070a] px-4 py-3 text-sm text-white focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none transition-all duration-300 resize-none"
+                    className="w-full rounded-xl border border-white/10 bg-[#000000] px-4 py-3 text-sm text-white focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none transition-all duration-300 resize-none"
                     placeholder="Specify sponsorship, coaching, or press details..."
                     required
                   ></textarea>
@@ -1499,7 +1487,7 @@ export default function Home() {
                 <button
                   type="submit"
                   disabled={inquiryStatus === 'sending'}
-                  className="w-full items-center justify-center rounded-full bg-orange-accent py-4 text-xs font-bold uppercase tracking-widest text-white hover:bg-orange-600 transition-colors duration-300 shadow-md shadow-orange-accent/25 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full items-center justify-center rounded-full bg-orange-accent py-4 text-xs font-bold uppercase tracking-widest text-black hover:bg-gray-300 transition-colors duration-300 shadow-md shadow-orange-accent/25 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {inquiryStatus === 'sending' ? 'Sending...' : 'Send Inquiry'}
                 </button>
@@ -1523,12 +1511,10 @@ export default function Home() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-white/5 bg-[#06070a] py-12 relative z-10">
+      <footer className="border-t border-white/5 bg-[#000000] py-12 relative z-10">
         <div className="mx-auto w-full max-w-6xl px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div>
-            <p className="text-base font-bold uppercase tracking-widest text-white">
-              {bioFirstName} <span className="text-cyan-accent">{bioLastName}</span>
-            </p>
+            <a href="#home" className="inline-flex"><Image src="/th-monogram.svg" alt="Tuwin Herath home" width={1279} height={970} className="h-auto w-16" /></a>
             <p className="text-xs text-slate-400 mt-1 uppercase tracking-wider">
               Professional Squash Athlete Portfolio
             </p>

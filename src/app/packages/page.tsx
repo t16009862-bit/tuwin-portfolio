@@ -132,7 +132,7 @@ export default function Packages() {
   ];
 
   return (
-    <div className="relative min-h-screen bg-[#06070a] text-white font-sans selection:bg-cyan-accent selection:text-black">
+    <div className="relative min-h-screen bg-[#000000] text-white font-sans selection:bg-cyan-accent selection:text-black">
       {/* Background aurora gradients */}
       <div className="aurora-bg"></div>
 
@@ -143,10 +143,10 @@ export default function Packages() {
       <div className="wave-contour-pattern"></div>
 
       {/* Header & Navigation */}
-      <header className="animate-slide-down sticky top-0 z-50 border-b border-white/5 bg-[#06070a]/80 backdrop-blur-md transition-all duration-300">
+      <header className="animate-slide-down sticky top-0 z-50 border-b border-white/5 bg-[#000000]/80 backdrop-blur-md transition-all duration-300">
         <div className="mx-auto w-full max-w-6xl px-3 sm:px-6 md:px-3 lg:px-6 xl:max-w-7xl flex items-center justify-between gap-2 py-4">
           <Link href="/" className="shrink-0 whitespace-nowrap text-sm max-[359px]:text-xs sm:text-xl md:text-sm lg:text-base xl:text-xl font-bold uppercase tracking-widest text-white hover:text-cyan-accent transition-colors">
-            Tuwin <span className="text-cyan-accent text-gradient-cyan-solid font-extrabold">Herath</span>
+            <Image src="/th-monogram.svg" alt="Tuwin Herath home" width={1279} height={970} className="h-auto w-11 shrink-0 sm:w-12" />
           </Link>
 
           {/* Desktop Navigation */}
@@ -193,7 +193,7 @@ export default function Packages() {
 
         {/* Mobile Navigation Dropdown */}
         <div
-          className={`md:hidden border-t border-white/5 bg-[#06070a]/95 backdrop-blur-lg px-6 py-6 transition-all duration-300 ${isMobileMenuOpen ? 'block opacity-100' : 'hidden opacity-0'
+          className={`md:hidden border-t border-white/5 bg-[#000000]/95 backdrop-blur-lg px-6 py-6 transition-all duration-300 ${isMobileMenuOpen ? 'block opacity-100' : 'hidden opacity-0'
             }`}
         >
           <div className="flex flex-col gap-4 text-sm font-semibold uppercase tracking-[0.2em] text-slate-200">
@@ -336,7 +336,7 @@ export default function Packages() {
                       document.getElementById('package-details')?.scrollIntoView({ behavior: 'smooth' });
                     }}
                     className={`mt-6 inline-flex items-center justify-center rounded-full px-6 py-3 text-xs font-bold uppercase tracking-widest transition-all duration-300 cursor-pointer relative z-10 ${isOrange
-                        ? 'bg-orange-accent text-white hover:bg-orange-600 shadow-md hover:shadow-orange-accent/25'
+                        ? 'bg-orange-accent text-black hover:bg-gray-300 shadow-md hover:shadow-orange-accent/25'
                         : 'bg-cyan-accent text-black hover:bg-cyan-300 shadow-md hover:shadow-cyan-accent/25'
                       }`}
                   >
@@ -515,7 +515,7 @@ export default function Packages() {
                     id="tier"
                     value={selectedTier}
                     onChange={(e) => setSelectedTier(e.target.value)}
-                    className="w-full rounded-xl border border-white/10 bg-[#06070a] px-4 py-3 text-sm text-white focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none transition-all duration-300"
+                    className="w-full rounded-xl border border-white/10 bg-[#000000] px-4 py-3 text-sm text-white focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none transition-all duration-300"
                   >
                     <option value="">Select a package (optional)</option>
                     {packages.map((pkg) => (
@@ -535,7 +535,7 @@ export default function Packages() {
                       id="customPackage"
                       value={customPackage}
                       onChange={(e) => setCustomPackage(e.target.value)}
-                      className="w-full rounded-xl border border-white/10 bg-[#06070a] px-4 py-3 text-sm text-white focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none transition-all duration-300"
+                      className="w-full rounded-xl border border-white/10 bg-[#000000] px-4 py-3 text-sm text-white focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none transition-all duration-300"
                       placeholder="e.g. Regional apparel partnership"
                     />
                   </div>
@@ -550,7 +550,7 @@ export default function Packages() {
                     id="name"
                     value={inquiryForm.name}
                     onChange={(e) => setInquiryForm({ ...inquiryForm, name: e.target.value })}
-                    className="w-full rounded-xl border border-white/10 bg-[#06070a] px-4 py-3 text-sm text-white focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none transition-all duration-300"
+                    className="w-full rounded-xl border border-white/10 bg-[#000000] px-4 py-3 text-sm text-white focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none transition-all duration-300"
                     placeholder="Enter your name"
                     required
                   />
@@ -565,7 +565,7 @@ export default function Packages() {
                     id="email"
                     value={inquiryForm.email}
                     onChange={(e) => setInquiryForm({ ...inquiryForm, email: e.target.value })}
-                    className="w-full rounded-xl border border-white/10 bg-[#06070a] px-4 py-3 text-sm text-white focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none transition-all duration-300"
+                    className="w-full rounded-xl border border-white/10 bg-[#000000] px-4 py-3 text-sm text-white focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none transition-all duration-300"
                     placeholder="Enter your email"
                     required
                   />
@@ -575,7 +575,7 @@ export default function Packages() {
                   <label htmlFor="organization" className="mb-1.5 block text-xs font-semibold text-slate-300">Brand or organization (optional)</label>
                   <input id="organization" autoComplete="organization" value={inquiryForm.organization}
                     onChange={(e) => setInquiryForm({ ...inquiryForm, organization: e.target.value })}
-                    className="w-full rounded-xl border border-white/10 bg-[#06070a] px-4 py-3 text-sm text-white" />
+                    className="w-full rounded-xl border border-white/10 bg-[#000000] px-4 py-3 text-sm text-white" />
                 </div>
 
                 <div>
@@ -587,7 +587,7 @@ export default function Packages() {
                     rows={4}
                     value={inquiryForm.message}
                     onChange={(e) => setInquiryForm({ ...inquiryForm, message: e.target.value })}
-                    className="w-full rounded-xl border border-white/10 bg-[#06070a] px-4 py-3 text-sm text-white focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none transition-all duration-300 resize-none"
+                    className="w-full rounded-xl border border-white/10 bg-[#000000] px-4 py-3 text-sm text-white focus:border-cyan-accent focus:ring-1 focus:ring-cyan-accent focus:outline-none transition-all duration-300 resize-none"
                     placeholder="Tell me what you’d like to achieve, your ideal timing, and any deliverables you have in mind."
                     required
                   ></textarea>
@@ -596,7 +596,7 @@ export default function Packages() {
                 <button
                   type="submit"
                   disabled={inquiryStatus === 'sending'}
-                  className="w-full items-center justify-center rounded-full bg-orange-accent py-4 text-xs font-bold uppercase tracking-widest text-white hover:bg-orange-600 transition-colors duration-300 shadow-md shadow-orange-accent/25 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="w-full items-center justify-center rounded-full bg-orange-accent py-4 text-xs font-bold uppercase tracking-widest text-black hover:bg-gray-300 transition-colors duration-300 shadow-md shadow-orange-accent/25 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {inquiryStatus === 'sending' ? 'Sending...' : 'Send Inquiry'}
                 </button>
@@ -620,12 +620,10 @@ export default function Packages() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-white/5 bg-[#06070a] py-12 relative z-10">
+      <footer className="border-t border-white/5 bg-[#000000] py-12 relative z-10">
         <div className="mx-auto w-full max-w-6xl px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div>
-            <p className="text-base font-bold uppercase tracking-widest text-white font-sans">
-              Tuwin <span className="text-cyan-accent">Herath</span>
-            </p>
+            <Link href="/" className="inline-flex"><Image src="/th-monogram.svg" alt="Tuwin Herath home" width={1279} height={970} className="h-auto w-16" /></Link>
             <p className="text-xs text-slate-400 mt-1 uppercase tracking-wider font-sans">
               Professional Squash Athlete Portfolio
             </p>

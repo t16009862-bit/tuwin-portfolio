@@ -2,12 +2,12 @@
 @import "tailwindcss";
 
 :root {
-  --background: #06070a;
+  --background: #000000;
   --foreground: #ffffff;
-  --accent-cyan: #0df4ff;
-  --accent-cyan-rgb: 13, 244, 255;
-  --accent-orange: #ff7e00;
-  --accent-orange-rgb: 255, 126, 0;
+  --accent-cyan: #ffffff;
+  --accent-cyan-rgb: 255, 255, 255;
+  --accent-orange: #ffffff;
+  --accent-orange-rgb: 255, 255, 255;
 }
 
 @theme {
@@ -24,16 +24,16 @@
   width: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #06070a;
+  background: #000000;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(13, 244, 255, 0.2);
+  background: rgba(255, 255, 255, 0.2);
   border-radius: 9999px;
-  border: 2px solid #06070a;
+  border: 2px solid #000000;
   transition: all 0.3s ease;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 126, 0, 0.5);
+  background: rgba(255, 255, 255, 0.5);
 }
 
 html {
@@ -49,7 +49,7 @@ body {
 }
 
 .homepage-intro {
-  background: radial-gradient(ellipse at center, #0c1c21, var(--background) 66%);
+  background: #000000;
 }
 
  .homepage-intro[aria-hidden="true"] {
@@ -171,10 +171,10 @@ body {
   left: -20%;
   width: 140%;
   height: 140%;
-  background: radial-gradient(circle at 15% 25%, rgba(13, 244, 255, 0.07) 0%, transparent 40%),
-              radial-gradient(circle at 85% 75%, rgba(255, 126, 0, 0.05) 0%, transparent 40%),
-              radial-gradient(circle at 50% 50%, rgba(13, 244, 255, 0.03) 0%, transparent 50%),
-              radial-gradient(circle at 80% 20%, rgba(255, 126, 0, 0.04) 0%, transparent 35%);
+  background: radial-gradient(circle at 15% 25%, rgba(255, 255, 255, 0.07) 0%, transparent 40%),
+              radial-gradient(circle at 85% 75%, rgba(255, 255, 255, 0.05) 0%, transparent 40%),
+              radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.03) 0%, transparent 50%),
+              radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.04) 0%, transparent 35%);
   filter: blur(80px);
 }
 
@@ -193,8 +193,8 @@ body {
 
 /* Layered floating card styling (inspired by image_4.png) */
 .glass-card-layered {
-  background: rgba(13, 17, 26, 0.65);
-  border: 1px solid rgba(13, 244, 255, 0.08);
+  background: rgba(20, 20, 20, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(12px);
   border-radius: 20px;
   box-shadow: 
@@ -205,15 +205,15 @@ body {
 
 .glass-card-layered:hover {
   transform: translateY(-6px);
-  border-color: rgba(13, 244, 255, 0.25);
+  border-color: rgba(255, 255, 255, 0.25);
   box-shadow: 
     0 25px 50px rgba(0, 0, 0, 0.7),
-    0 0 30px rgba(13, 244, 255, 0.12);
+    0 0 30px rgba(255, 255, 255, 0.12);
 }
 
 .glass-card-layered-orange {
-  background: rgba(13, 17, 26, 0.65);
-  border: 1px solid rgba(255, 126, 0, 0.08);
+  background: rgba(20, 20, 20, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(12px);
   border-radius: 20px;
   box-shadow: 
@@ -224,10 +224,10 @@ body {
 
 .glass-card-layered-orange:hover {
   transform: translateY(-6px);
-  border-color: rgba(255, 126, 0, 0.25);
+  border-color: rgba(255, 255, 255, 0.25);
   box-shadow: 
     0 25px 50px rgba(0, 0, 0, 0.7),
-    0 0 30px rgba(255, 126, 0, 0.12);
+    0 0 30px rgba(255, 255, 255, 0.12);
 }
 
 /* Animations */
@@ -298,19 +298,19 @@ body {
 
 /* Styled text clips */
 .text-gradient-cyan {
-  background: linear-gradient(135deg, #ffffff 40%, #0df4ff 100%);
+  background: #ffffff;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .text-gradient-cyan-solid {
-  background: linear-gradient(135deg, #0df4ff 0%, #0099ff 100%);
+  background: #ffffff;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .text-gradient-orange {
-  background: linear-gradient(135deg, #ff7e00 0%, #ff5400 100%);
+  background: #ffffff;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -351,7 +351,7 @@ body {
   .site-header {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: rgba(6, 7, 10, 0.97);
+    background: rgba(0, 0, 0, 0.97);
   }
 
   /* These page-sized layers force Safari to repaint while every scroll frame moves. */
@@ -365,7 +365,7 @@ body {
   .glass-card-layered-orange {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background: rgba(13, 17, 26, 0.96);
+    background: rgba(20, 20, 20, 0.96);
     box-shadow: none;
     transition: none;
   }
@@ -539,7 +539,7 @@ body {
 
 /* Temporary festive overlay; does not participate in page layout. */
 .th-christmas { position: fixed; inset: 0; z-index: 65; overflow: hidden; pointer-events: none; }
-.th-christmas-lights { position: absolute; top: 0; left: 0; right: 0; height: 13px; border-top: 1px solid #538064; }
+.th-christmas-lights { position: absolute; top: 0; left: 0; right: 0; height: 13px; border-top: 1px solid #555555; }
 .th-christmas-lights i { position: absolute; display: block; width: 5px; height: 7px; border-radius: 50%; box-shadow: 0 0 7px currentColor; opacity: .85; }
 .th-christmas-snow { position: absolute; top: -10px; border-radius: 50%; background: #fff; opacity: .18; animation: th-seasonal-snow linear infinite; }
 @keyframes th-seasonal-snow { to { transform: translate(30px, calc(100vh + 20px)); } }
@@ -548,13 +548,13 @@ body {
 .th-holiday-message {
   position: absolute; inset: 100% 0 auto;
   display: flex; align-items: center; justify-content: center; gap: .65em;
-  height: 40px; color: #ffe3a6;
+  height: 40px; color: #ffffff;
   font-size: clamp(11px, 3.25vw, 17px); font-weight: 700; font-style: normal;
   line-height: 1.25; letter-spacing: .015em; text-transform: none;
-  text-shadow: 0 0 16px #ffc45345; pointer-events: none;
+  text-shadow: 0 0 16px #ffffff35; pointer-events: none;
 }
 .th-holiday-message::before, .th-holiday-message::after {
-  content: "✦"; color: #55e6e9; font-size: .95em;
+  content: "✦"; color: #ffffff; font-size: .95em;
 }
 .homepage-intro-wordmark .th-holiday-message {
   inset-inline: -10vw; white-space: normal; text-align: center;
@@ -564,7 +564,14 @@ body {
 .th-christmas-lights i:nth-child(3n+1) { animation-delay: -4s; }
 @keyframes th-glimmer { from { opacity: .48; } to { opacity: 1; box-shadow: 0 0 11px currentColor; } }
 .th-christmas[data-season="NewYear"] .th-christmas-snow {
-  background: #ffe19d; opacity: .45; box-shadow: 0 0 6px #ffd484;
+  background: #ffffff; opacity: .45; box-shadow: 0 0 6px #ffffff;
 }
 @media (prefers-reduced-motion: reduce) { .th-christmas-lights i { animation: none; } }
 @media print { .th-christmas, .th-holiday-message { display: none; } }
+
+/* Logo-only opening animation; the logo itself is never stretched or rotated. */
+.homepage-intro-mark { display: grid; place-items: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .homepage-intro[data-started="true"] .homepage-intro-mark { animation: th-mark-reveal 700ms ease-out both; }
+}
+@keyframes th-mark-reveal { from { opacity: 0; } to { opacity: 1; } }

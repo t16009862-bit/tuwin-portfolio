@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import {
   CURRENT_COUNTING_POINTS,
@@ -150,15 +151,15 @@ export default function MatchHistoryPage() {
   const average = summary.divisor > 0 ? summary.countingPoints / summary.divisor : 0;
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#06070a] text-white selection:bg-cyan-accent selection:text-black">
+    <div className="relative min-h-screen overflow-hidden bg-[#000000] text-white selection:bg-cyan-accent selection:text-black">
       <div className="aurora-bg" />
       <div className="absolute inset-0 z-0 grid-overlay opacity-[0.15] pointer-events-none" />
       <div className="wave-contour-pattern" />
 
-      <header className="sticky top-0 z-50 border-b border-white/5 bg-[#06070a]/80 backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-white/5 bg-[#000000]/80 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-4">
           <Link href="/" className="text-xl font-bold uppercase tracking-widest text-white transition-colors hover:text-cyan-accent">
-            Tuwin <span className="font-extrabold text-gradient-cyan-solid">Herath</span>
+            <Image src="/th-monogram.svg" alt="Tuwin Herath home" width={1279} height={970} className="h-auto w-11 shrink-0 sm:w-12" />
           </Link>
           <Link href="/#rankings" className="rounded-full border border-cyan-accent/40 bg-cyan-accent/5 px-5 py-2 text-[10px] font-extrabold uppercase tracking-widest text-cyan-accent transition-all hover:bg-cyan-accent hover:text-black">
             ← Back to rankings
@@ -397,11 +398,11 @@ export default function MatchHistoryPage() {
               aria-label="Search match history"
               className="rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none placeholder:text-slate-600 focus:border-cyan-accent/70"
             />
-            <select value={year} onChange={(event) => setYear(event.target.value)} aria-label="Filter by year" className="rounded-xl border border-white/10 bg-[#0d111a] px-4 py-3 text-sm text-white outline-none focus:border-cyan-accent/70">
+            <select value={year} onChange={(event) => setYear(event.target.value)} aria-label="Filter by year" className="rounded-xl border border-white/10 bg-[#141414] px-4 py-3 text-sm text-white outline-none focus:border-cyan-accent/70">
               <option value="all">All years</option>
               {years.map((matchYear) => <option key={matchYear} value={matchYear}>{matchYear}</option>)}
             </select>
-            <select value={result} onChange={(event) => setResult(event.target.value as 'all' | MatchResult)} aria-label="Filter by result" className="rounded-xl border border-white/10 bg-[#0d111a] px-4 py-3 text-sm text-white outline-none focus:border-cyan-accent/70">
+            <select value={result} onChange={(event) => setResult(event.target.value as 'all' | MatchResult)} aria-label="Filter by result" className="rounded-xl border border-white/10 bg-[#141414] px-4 py-3 text-sm text-white outline-none focus:border-cyan-accent/70">
               <option value="all">All results</option><option value="Won">Won</option><option value="Lost">Lost</option>
             </select>
           </div>

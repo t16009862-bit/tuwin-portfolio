@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Portal from './Portal';
 export const dynamic='force-dynamic';
-export const viewport={themeColor:'#080d14'};
+export const viewport={themeColor:'#101010'};
 export const metadata:Metadata={
   manifest:'/coaching-app.webmanifest',
   appleWebApp:{capable:true,title:'TH Coaching',statusBarStyle:'black'},

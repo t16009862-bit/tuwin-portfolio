@@ -10,7 +10,7 @@ export const metadata = {
 
 export default function OfficialLetterPage() {
   return (
-    <main className="min-h-screen bg-[#06070a] px-4 py-8 text-white sm:px-8">
+    <main className="min-h-screen bg-[#000000] px-4 py-8 text-white sm:px-8">
       <div className="mx-auto max-w-5xl">
         <Link href="/#about" className="text-sm text-cyan-accent hover:underline">
           ← Return to website

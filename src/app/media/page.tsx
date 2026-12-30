@@ -148,7 +148,7 @@ export default function MediaPress() {
     : mediaItems.filter(item => item.category === activeCategory);
 
   return (
-    <div className="relative min-h-screen bg-[#06070a] text-white font-sans selection:bg-cyan-accent selection:text-black">
+    <div className="relative min-h-screen bg-[#000000] text-white font-sans selection:bg-cyan-accent selection:text-black">
       {/* Background aurora gradients */}
       <div className="aurora-bg"></div>
 
@@ -159,10 +159,10 @@ export default function MediaPress() {
       <div className="wave-contour-pattern"></div>
 
       {/* Header & Navigation */}
-      <header className="animate-slide-down sticky top-0 z-50 border-b border-white/5 bg-[#06070a]/80 backdrop-blur-md transition-all duration-300">
+      <header className="animate-slide-down sticky top-0 z-50 border-b border-white/5 bg-[#000000]/80 backdrop-blur-md transition-all duration-300">
         <div className="mx-auto w-full max-w-6xl px-3 sm:px-6 md:px-3 lg:px-6 xl:max-w-7xl flex items-center justify-between gap-2 py-4">
           <Link href="/" className="shrink-0 whitespace-nowrap text-sm max-[359px]:text-xs sm:text-xl md:text-sm lg:text-base xl:text-xl font-bold uppercase tracking-widest text-white hover:text-cyan-accent transition-colors">
-            Tuwin <span className="text-cyan-accent text-gradient-cyan-solid font-extrabold">Herath</span>
+            <Image src="/th-monogram.svg" alt="Tuwin Herath home" width={1279} height={970} className="h-auto w-11 shrink-0 sm:w-12" />
           </Link>
 
           {/* Desktop Navigation */}
@@ -209,7 +209,7 @@ export default function MediaPress() {
 
         {/* Mobile Navigation Dropdown */}
         <div
-          className={`md:hidden border-t border-white/5 bg-[#06070a]/95 backdrop-blur-lg px-6 py-6 transition-all duration-300 ${isMobileMenuOpen ? 'block opacity-100' : 'hidden opacity-0'
+          className={`md:hidden border-t border-white/5 bg-[#000000]/95 backdrop-blur-lg px-6 py-6 transition-all duration-300 ${isMobileMenuOpen ? 'block opacity-100' : 'hidden opacity-0'
             }`}
         >
           <div className="flex flex-col gap-4 text-sm font-semibold uppercase tracking-[0.2em] text-slate-200">
@@ -250,7 +250,7 @@ export default function MediaPress() {
         {/* Press Kit */}
         <details id="press-kit" ref={pressKit} className="relative z-10 scroll-mt-24">
           <summary className="w-fit cursor-pointer rounded-sm py-2 text-sm font-bold text-cyan-accent hover:text-white">Official press kit</summary>
-          <div className="relative overflow-hidden rounded-3xl border border-cyan-accent/20 bg-gradient-to-r from-[#0d111a] via-[#05060b] to-[#0e121d] p-8 md:p-12 shadow-2xl">
+          <div className="relative overflow-hidden rounded-3xl border border-cyan-accent/20 bg-gradient-to-r from-[#141414] via-[#05060b] to-[#171717] p-8 md:p-12 shadow-2xl">
             <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
               <div className="space-y-4 text-center md:text-left max-w-xl">
                 <span className="inline-flex items-center gap-2 rounded-full border border-cyan-accent/30 bg-cyan-accent/5 px-4 py-1 text-[9px] font-bold uppercase tracking-[0.25em] text-cyan-accent shadow-sm">
@@ -305,7 +305,7 @@ export default function MediaPress() {
         </details>
         <details id="sponsorship-proposal" ref={proposal} className="relative z-10 scroll-mt-24">
           <summary className="w-fit cursor-pointer rounded-sm py-2 text-sm font-bold text-cyan-accent hover:text-white">2027 sponsorship proposal</summary>
-          <div className="relative overflow-hidden rounded-3xl border border-cyan-accent/20 bg-gradient-to-r from-[#0d111a] via-[#05060b] to-[#0e121d] p-8 md:p-12 shadow-2xl">
+          <div className="relative overflow-hidden rounded-3xl border border-cyan-accent/20 bg-gradient-to-r from-[#141414] via-[#05060b] to-[#171717] p-8 md:p-12 shadow-2xl">
             <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
               <div className="space-y-4 text-center md:text-left max-w-xl">
                 <span className="inline-flex items-center gap-2 rounded-full border border-cyan-accent/30 bg-cyan-accent/5 px-4 py-1 text-[9px] font-bold uppercase tracking-[0.25em] text-cyan-accent shadow-sm">
@@ -359,7 +359,7 @@ export default function MediaPress() {
         </details>
 
         {/* Sticky Filter Bar */}
-        <div className="sticky top-[69px] z-40 bg-[#06070a]/85 backdrop-blur-md py-4 border-b border-white/5 flex items-center justify-between">
+        <div className="sticky top-[69px] z-40 bg-[#000000]/85 backdrop-blur-md py-4 border-b border-white/5 flex items-center justify-between">
           <div className="flex min-w-0 flex-1 overflow-x-auto gap-2 py-1 no-scrollbar scroll-smooth">
             {categories.map((cat) => (
               <button
@@ -402,7 +402,7 @@ export default function MediaPress() {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={item.pageUrl ? `Open the full newspaper page: ${item.title}` : `Open ${item.title}`}
-                        className="block border-b border-white/10 bg-[#0a1018] p-2 text-center hover:bg-[#101b28]"
+                        className="block border-b border-white/10 bg-[#111111] p-2 text-center hover:bg-[#101b28]"
                       >
                         <CoveragePhoto
                           src={item.imageUrl}
@@ -444,7 +444,7 @@ export default function MediaPress() {
                         href={item.pageUrl || item.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex w-full items-center justify-center rounded-full bg-orange-accent hover:bg-orange-600 px-6 py-3 text-xs font-bold uppercase tracking-widest text-white transition-all duration-300 shadow-md hover:shadow-orange-accent/25 hover:translate-y-[-2px] cursor-pointer"
+                        className="inline-flex w-full items-center justify-center rounded-full bg-orange-accent hover:bg-gray-300 px-6 py-3 text-xs font-bold uppercase tracking-widest text-black transition-all duration-300 shadow-md hover:shadow-orange-accent/25 hover:translate-y-[-2px] cursor-pointer"
                       >
                         {item.linkText || 'Read Article'}
                       </a>
@@ -550,7 +550,7 @@ export default function MediaPress() {
                       href={item.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex w-full items-center justify-center rounded-full border border-white/10 hover:border-orange-accent bg-[#06070a] hover:bg-orange-accent/5 px-6 py-3 text-xs font-bold uppercase tracking-widest text-slate-300 hover:text-orange-accent transition-all duration-300 cursor-pointer"
+                      className="inline-flex w-full items-center justify-center rounded-full border border-white/10 hover:border-orange-accent bg-[#000000] hover:bg-orange-accent/5 px-6 py-3 text-xs font-bold uppercase tracking-widest text-slate-300 hover:text-orange-accent transition-all duration-300 cursor-pointer"
                     >
                       {item.linkText || 'Browse Archive'}
                     </a>
@@ -576,12 +576,10 @@ export default function MediaPress() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-white/5 bg-[#06070a] py-12 relative z-10">
+      <footer className="border-t border-white/5 bg-[#000000] py-12 relative z-10">
         <div className="mx-auto w-full max-w-6xl px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div>
-            <p className="text-base font-bold uppercase tracking-widest text-white font-sans">
-              Tuwin <span className="text-cyan-accent">Herath</span>
-            </p>
+            <Link href="/" className="inline-flex"><Image src="/th-monogram.svg" alt="Tuwin Herath home" width={1279} height={970} className="h-auto w-16" /></Link>
             <p className="text-xs text-slate-400 mt-1 uppercase tracking-wider font-sans">
               Professional Squash Athlete Portfolio
             </p>

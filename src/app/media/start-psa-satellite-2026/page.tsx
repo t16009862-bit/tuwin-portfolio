@@ -9,7 +9,7 @@ export const metadata = {
 
 export default function StartSatellitePressRelease() {
   return (
-    <main className="min-h-screen bg-[#06070a] px-6 py-12 text-white">
+    <main className="min-h-screen bg-[#000000] px-6 py-12 text-white">
       <article className="mx-auto max-w-3xl">
         <Link href="/media" className="text-sm text-cyan-400 hover:underline">← Media & Press</Link>
         <p className="mt-12 text-xs font-bold uppercase tracking-[0.25em] text-cyan-400">Official Press Release · 22 November 2026</p>

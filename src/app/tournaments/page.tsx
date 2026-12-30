@@ -91,7 +91,7 @@ export default function Tournaments() {
   const activeTournaments = activeTab === 'upcoming' ? upcomingTournaments : completedTournaments;
 
   return (
-    <div className="relative min-h-screen bg-[#06070a] text-white font-sans selection:bg-cyan-accent selection:text-black">
+    <div className="relative min-h-screen bg-[#000000] text-white font-sans selection:bg-cyan-accent selection:text-black">
       {/* Background aurora gradients */}
       <div className="aurora-bg"></div>
 
@@ -102,10 +102,10 @@ export default function Tournaments() {
       <div className="wave-contour-pattern"></div>
 
       {/* Header & Navigation */}
-      <header className="animate-slide-down sticky top-0 z-50 border-b border-white/5 bg-[#06070a]/80 backdrop-blur-md transition-all duration-300">
+      <header className="animate-slide-down sticky top-0 z-50 border-b border-white/5 bg-[#000000]/80 backdrop-blur-md transition-all duration-300">
         <div className="mx-auto w-full max-w-6xl px-3 sm:px-6 md:px-3 lg:px-6 xl:max-w-7xl flex items-center justify-between gap-2 py-4">
           <Link href="/" className="shrink-0 whitespace-nowrap text-sm max-[359px]:text-xs sm:text-xl md:text-sm lg:text-base xl:text-xl font-bold uppercase tracking-widest text-white hover:text-cyan-accent transition-colors">
-            Tuwin <span className="text-cyan-accent text-gradient-cyan-solid font-extrabold">Herath</span>
+            <Image src="/th-monogram.svg" alt="Tuwin Herath home" width={1279} height={970} className="h-auto w-11 shrink-0 sm:w-12" />
           </Link>
 
           {/* Desktop Navigation */}
@@ -152,7 +152,7 @@ export default function Tournaments() {
 
         {/* Mobile Navigation Dropdown */}
         <div
-          className={`md:hidden border-t border-white/5 bg-[#06070a]/95 backdrop-blur-lg px-6 py-6 transition-all duration-300 ${isMobileMenuOpen ? 'block opacity-100' : 'hidden opacity-0'
+          className={`md:hidden border-t border-white/5 bg-[#000000]/95 backdrop-blur-lg px-6 py-6 transition-all duration-300 ${isMobileMenuOpen ? 'block opacity-100' : 'hidden opacity-0'
             }`}
         >
           <div className="flex flex-col gap-4 text-sm font-semibold uppercase tracking-[0.2em] text-slate-200">
@@ -324,12 +324,10 @@ export default function Tournaments() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-white/5 bg-[#06070a] py-12 relative z-10">
+      <footer className="border-t border-white/5 bg-[#000000] py-12 relative z-10">
         <div className="mx-auto w-full max-w-6xl px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div>
-            <p className="text-base font-bold uppercase tracking-widest text-white font-sans">
-              Tuwin <span className="text-cyan-accent">Herath</span>
-            </p>
+            <Link href="/" className="inline-flex"><Image src="/th-monogram.svg" alt="Tuwin Herath home" width={1279} height={970} className="h-auto w-16" /></Link>
             <p className="text-xs text-slate-400 mt-1 uppercase tracking-wider font-sans">
               Professional Squash Athlete Portfolio
             </p>

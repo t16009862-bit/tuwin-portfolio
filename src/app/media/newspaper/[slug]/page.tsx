@@ -35,7 +35,7 @@ export default async function NewspaperArticlePage({
     article = rows.find((row) => textValue(row.article_slug) === slug && Boolean(textValue(row.image_url)));
   } catch {
     return (
-      <main className="min-h-screen bg-[#06070a] px-5 py-20 text-center text-white">
+      <main className="min-h-screen bg-[#000000] px-5 py-20 text-center text-white">
         <h1 className="text-2xl font-bold">Newspaper archive temporarily unavailable</h1>
         <p className="mt-4 text-slate-300">The original clipping is preserved in the media archive.</p>
         <Link href="/media" className="mt-6 inline-block text-cyan-accent underline">Back to Media &amp; Press</Link>
@@ -58,7 +58,7 @@ export default async function NewspaperArticlePage({
     : [{ id: 'print', label: 'Original newspaper clipping', image: printImage }];
 
   return (
-    <main className="min-h-screen bg-[#06070a] px-4 py-10 text-white sm:px-7">
+    <main className="min-h-screen bg-[#000000] px-4 py-10 text-white sm:px-7">
       <article className="mx-auto max-w-5xl">
         <Link href="/media" className="text-sm text-cyan-accent hover:underline">
           ← Media &amp; Press
