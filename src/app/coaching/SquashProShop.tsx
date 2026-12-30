@@ -51,6 +51,7 @@ export default async function SquashProShop() {
     <div className="mt-6 grid gap-4 md:grid-cols-2">
       {(['Racket 1','Racket 2'] as const).map(key=>{
         const name=items[key], photo=items[`${key} photo URL` as keyof typeof items];
+        const stock = key === 'Racket 1' ? 5 : 0;
         const src=/^(https:\/\/|\/(?!\/))/.test(photo)?photo:defaults[`${key} photo URL` as keyof typeof defaults];
         const message='Hi Tuwin, I’m interested in '+name+' (Rackets) from your Squash Pro Shop. Could you confirm availability and price?';
         return <article key={key} className="min-w-0 rounded-2xl border border-white/10 bg-[#0c131d] p-4 sm:p-6">
@@ -64,9 +65,10 @@ export default async function SquashProShop() {
             ] : [['Side angle',items['Racket 2 angle URL']]])
           ].filter(([,url])=>/^(https:\/\/|\/(?!\/))/.test(url))}/>
           <h3 className="mt-5 text-xl font-bold sm:text-2xl">{name}</h3>
+          <p className={`mt-2 inline-flex rounded-full border px-3 py-1 text-xs font-bold ${stock > 0 ? 'border-white/30 text-white' : 'border-white/15 text-slate-400'}`}>{stock > 0 ? `Only ${stock} rackets available` : 'Sold out'}</p>
           <div className="my-4 flex flex-wrap items-center justify-between gap-3">
             <strong className="text-lg text-cyan-accent">{items[`${key} price` as keyof typeof items]}</strong>
-            <a href={'https://wa.me/94784162429?text='+encodeURIComponent(message)} target="_blank" rel="noopener noreferrer" className="rounded-full bg-cyan-accent px-4 py-3 text-sm font-bold text-black hover:bg-white">Ask on WhatsApp ↗</a>
+            {stock > 0 ? <a href={'https://wa.me/94784162429?text='+encodeURIComponent(message)} target="_blank" rel="noopener noreferrer" className="rounded-full bg-cyan-accent px-4 py-3 text-sm font-bold text-black hover:bg-white">Ask on WhatsApp ↗</a> : <button type="button" disabled className="cursor-not-allowed rounded-full border border-white/15 bg-white/5 px-4 py-3 text-sm font-bold text-slate-400">Unavailable</button>}
           </div>
           <details className="border-t border-white/15">
             <summary className="cursor-pointer pt-4 font-bold">Full specifications</summary>
