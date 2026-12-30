@@ -569,9 +569,27 @@ body {
 @media (prefers-reduced-motion: reduce) { .th-christmas-lights i { animation: none; } }
 @media print { .th-christmas, .th-holiday-message { display: none; } }
 
-/* Logo-only opening animation; the logo itself is never stretched or rotated. */
-.homepage-intro-mark { display: grid; place-items: center; }
+/* Tube-light ignition: two restrained pulses, then a crisp, unaltered white logo. */
+.homepage-intro-mark { display: grid; place-items: center; opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .homepage-intro[data-started="true"] .homepage-intro-mark { animation: th-mark-reveal 700ms ease-out both; }
+  .homepage-intro-mark {
+    opacity: .04;
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  .homepage-intro[data-started="true"] .homepage-intro-mark {
+    animation: th-tube-ignite 1450ms linear both;
+  }
 }
-@keyframes th-mark-reveal { from { opacity: 0; } to { opacity: 1; } }
+@keyframes th-tube-ignite {
+  0%, 12% { opacity: .04; filter: drop-shadow(0 0 0 transparent); }
+  24% { opacity: .44; filter: drop-shadow(0 0 5px rgb(255 255 255 / .13)); }
+  35% { opacity: .20; filter: drop-shadow(0 0 2px rgb(255 255 255 / .06)); }
+  48% { opacity: .72; filter: drop-shadow(0 0 9px rgb(255 255 255 / .27)); }
+  59% { opacity: .46; filter: drop-shadow(0 0 4px rgb(255 255 255 / .12)); }
+  72% { opacity: 1; filter: drop-shadow(0 0 15px rgb(255 255 255 / .40)); }
+  87% { opacity: 1; filter: drop-shadow(0 0 5px rgb(255 255 255 / .16)); }
+  100% { opacity: 1; filter: drop-shadow(0 0 0 transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .homepage-intro-mark { opacity: 1; filter: none; animation: none; }
+}
