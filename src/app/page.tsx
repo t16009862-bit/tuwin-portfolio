@@ -1559,6 +1559,9 @@ export default function Home() {
 
           <div className="flex flex-col gap-1 text-xs text-slate-400 md:text-right">
             <p>© {new Date().getFullYear()} {bio.name}. Designed &amp; Developed by Zerone.</p>
+            <p className="max-w-md text-[11px] leading-relaxed text-slate-400 md:ml-auto">
+              All rights reserved. Unauthorized reproduction, modification, distribution or commercial use of the TH logo and original brand materials is prohibited without prior written permission, except as permitted by law.
+            </p>
             <p className="text-cyan-accent text-[10px] uppercase tracking-widest font-bold">
               ADEL &amp; WADA Certified Competitor
             </p>
