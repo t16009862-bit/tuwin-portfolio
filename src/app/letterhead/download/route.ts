@@ -1,3 +1,4 @@
+import { isBrandOwner } from '@/lib/brand-owner';
 import { createDecipheriv, hkdfSync } from 'node:crypto';
 import letterhead from './sealed.json';
 import logo from './sealed-logo.json';
@@ -27,6 +28,7 @@ async function currentTemplate(asset: typeof assets.letterhead): Promise<Sealed>
 }
 export async function POST(req: Request) {
   const headers = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex', 'X-Content-Type-Options': 'nosniff' };
+  if (!(await isBrandOwner())) return new Response('Owner sign-in required.', { status: 401, headers });
   try {
     if (!req.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')) throw Error();
     const form = await req.formData();
