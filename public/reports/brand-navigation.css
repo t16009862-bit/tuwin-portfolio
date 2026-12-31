@@ -1,0 +1,7 @@
+/* Shared logo-only navigation for standalone reports. */
+.report-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;width:min(1120px,90%);margin:0 auto;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.15);font-size:14px}
+main>.report-nav{width:100%}
+.report-nav .report-brand{display:inline-flex;flex:none;align-items:center;justify-content:flex-start;min-height:44px}
+.report-nav .report-brand img{display:block;width:48px;height:auto;max-width:48px;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:none;object-fit:contain}
+.report-nav a:focus-visible{outline:2px solid white;outline-offset:4px}
+@media(max-width:480px){.report-nav{font-size:13px;gap:12px}.report-nav .report-brand img{width:44px;max-width:44px}}

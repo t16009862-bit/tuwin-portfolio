@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import ArticleNavigation from '../../../components/ArticleNavigation';
 import { notFound } from 'next/navigation';
 import { fetchWorkbook, getSheetRows } from '@/lib/sheet';
 
@@ -36,9 +36,9 @@ export default async function NewspaperArticlePage({
   } catch {
     return (
       <main className="min-h-screen bg-[#000000] px-5 py-20 text-center text-white">
+        <div className="mx-auto mb-8 max-w-5xl"><ArticleNavigation /></div>
         <h1 className="text-2xl font-bold">Newspaper archive temporarily unavailable</h1>
         <p className="mt-4 text-slate-300">The original clipping is preserved in the media archive.</p>
-        <Link href="/media" className="mt-6 inline-block text-cyan-accent underline">Back to Media &amp; Press</Link>
       </main>
     );
   }
@@ -60,9 +60,7 @@ export default async function NewspaperArticlePage({
   return (
     <main className="min-h-screen bg-[#000000] px-4 py-10 text-white sm:px-7">
       <article className="mx-auto max-w-5xl">
-        <Link href="/media" className="text-sm text-cyan-accent hover:underline">
-          ← Media &amp; Press
-        </Link>
+        <ArticleNavigation />
         <p className="mt-10 text-xs font-bold uppercase tracking-[0.2em] text-cyan-accent">Newspaper Archive</p>
         <h1 className="mt-3 text-2xl font-black leading-tight sm:text-4xl">{title}</h1>
         <div className="mt-4 flex flex-wrap gap-3 text-sm text-slate-300">

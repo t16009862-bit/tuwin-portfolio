@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import ArticleNavigation from '../../components/ArticleNavigation';
 
 export const metadata = {
   title: 'Tuwin Herath Completes Second Training Camp with Stephan Galifi',
@@ -9,7 +10,7 @@ export default function StephanGalifiTrainingReport() {
   return (
     <main className="min-h-screen bg-[#000000] px-4 py-10 text-white sm:px-7">
       <article className="mx-auto max-w-4xl">
-        <Link href="/media" className="text-sm text-cyan-400 hover:underline">← Media &amp; Press</Link>
+        <ArticleNavigation />
         <p className="mt-8 text-xs font-bold uppercase tracking-[0.25em] text-cyan-300">Training Report · Mumbai · 29 November 2026</p>
         <h1 className="mt-3 text-3xl font-extrabold uppercase sm:text-5xl">Tuwin Herath Completes Second Training Camp with Stephan Galifi</h1>
         <p className="mt-5 text-lg leading-relaxed text-slate-300">Sri Lankan squash player Tuwin Osanda Herath has completed his second training camp with Stephan Galifi. The former touring professional now coaches at Otters Club in Mumbai.</p>

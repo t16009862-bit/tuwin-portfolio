@@ -281,6 +281,7 @@ export default function Gallery() {
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 backdrop-blur-sm p-4 sm:p-8"
           onClick={() => setLightboxIndex(null)}
         >
+          <Image src="/th-monogram.svg" alt="TH emblem" width={183} height={139} className="pointer-events-none absolute left-4 top-4 z-10 h-auto w-11 sm:left-6 sm:top-6 sm:w-12" />
           {/* Close button */}
           <button
             type="button"
@@ -325,7 +326,7 @@ export default function Gallery() {
 
           {/* Image */}
           <div
-            className="relative h-full max-h-[85vh] w-full max-w-4xl"
+            className="relative h-full max-h-[min(85vh,calc(100dvh_-_8rem))] w-full max-w-4xl"
             onClick={(e) => e.stopPropagation()}
           >
             <Image

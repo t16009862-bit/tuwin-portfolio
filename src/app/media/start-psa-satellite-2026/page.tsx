@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import ArticleNavigation from '../../components/ArticleNavigation';
 import ArticleComments from '../../components/ArticleComments';
 import { START_SATELLITE_ARTICLE } from '@/lib/article-comments';
 
@@ -11,7 +11,7 @@ export default function StartSatellitePressRelease() {
   return (
     <main className="min-h-screen bg-[#000000] px-6 py-12 text-white">
       <article className="mx-auto max-w-3xl">
-        <Link href="/media" className="text-sm text-cyan-400 hover:underline">← Media & Press</Link>
+        <ArticleNavigation />
         <p className="mt-12 text-xs font-bold uppercase tracking-[0.25em] text-cyan-400">Official Press Release · 22 November 2026</p>
         <h1 className="mt-5 text-3xl font-black leading-tight md:text-5xl">Tuwin Herath Shines in India as Shamil Wakeel Claims PSA Satellite Title</h1>
         <p className="mt-6 text-sm text-slate-400">Mumbai, India</p>

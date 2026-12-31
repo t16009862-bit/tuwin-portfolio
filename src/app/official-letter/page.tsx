@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import ArticleNavigation from '../components/ArticleNavigation';
 
 const pdfPath = '/colombo-junior-squash-championship-2026-appreciation.pdf';
 
@@ -12,9 +12,7 @@ export default function OfficialLetterPage() {
   return (
     <main className="min-h-screen bg-[#000000] px-4 py-8 text-white sm:px-8">
       <div className="mx-auto max-w-5xl">
-        <Link href="/#about" className="text-sm text-cyan-accent hover:underline">
-          ← Return to website
-        </Link>
+        <ArticleNavigation backHref="/#about" backLabel="← Return to website" />
         <div className="my-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-accent">Sri Lanka Squash</p>
