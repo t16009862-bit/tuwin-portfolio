@@ -58,7 +58,9 @@ export async function GET() {
         description: String(row.description ?? '').trim(),
         linkText: String(row.link_text ?? '').trim(),
         url: normalizeMediaUrl(row.url),
-        imageUrl: normalizeMediaUrl(row.image_url),
+        imageUrl: normalizeMediaUrl(row.url).replace(/^https?:\/\/tuwinh\.com/, '').split(/[?#]/)[0] === '/reports/fitsair-bangladesh-2027.html'
+          ? 'https://tuwinh.com/news/fitsair-partnership-share.jpg'
+          : normalizeMediaUrl(row.image_url),
         pageUrl: String(row.article_slug ?? '').trim() ? `/media/newspaper/${encodeURIComponent(String(row.article_slug).trim())}` : '',
       };
     })
