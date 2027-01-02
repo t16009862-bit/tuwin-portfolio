@@ -11,6 +11,7 @@ export const defaults={
   "Evenings": "7 group evenings · 90 minutes each",
   "Matchplay": "Drills and match play in groups of two or three on every training day.",
   "Capacity": "Five places · First come, first served",
+  "Terms": "T&Cs apply. A minimum of 2 players must register for the camp to run.",
   "CourtFees": "Court hire is extra at the venue’s actual rate. Families pay for their own private court time and split each group booking equally among the players in that session.",
   "Details": "14.5 hours per player over seven training days. Venue and session times will be arranged directly with parents.",
   "Registration": "Open",

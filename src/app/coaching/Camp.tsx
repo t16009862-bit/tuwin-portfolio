@@ -29,6 +29,7 @@ export default function Camp({c,open}:{c:typeof defaults;open:boolean}){
     <p className="mt-5 leading-6 text-slate-300">{c.Details}</p>
     <p className="mt-6 text-2xl font-black">{c.Fee} <span className="text-sm font-medium">per player</span></p>
     <p className="mt-2 text-sm leading-6 text-slate-300">{c.CourtFees}</p>
+    <p className="mt-4 border-l-2 border-white pl-4 text-sm font-semibold leading-6">{c.Terms}</p>
    </div>
    <div className="self-start rounded-2xl border border-white/15 bg-black p-5 sm:p-8">
     <h3 className="text-xl font-extrabold uppercase">Camp registration</h3>
@@ -42,7 +43,7 @@ export default function Camp({c,open}:{c:typeof defaults;open:boolean}){
      <label>Parent WhatsApp number<input type="tel" name="phone" required maxLength={26} autoComplete="tel" className={input}/></label>
      <div className="grid gap-4 sm:grid-cols-2"><label>Player’s first name<input name="player" required maxLength={60} autoComplete="off" className={input}/></label>
      <label>Playing level<select required name="level" defaultValue="" className={input}><option value="" disabled>Select level</option><option>Beginner</option><option>Intermediate</option><option>Competitive</option></select></label></div>
-     <label className="flex gap-3 font-normal leading-5"><input type="checkbox" required value="yes" name="consent" className="mt-1 size-4 shrink-0"/>I’m the player’s parent or guardian. I agree to the coaching fee and separate court charges, and consent to TH Coaching using these details to manage registration and contact me.</label>
+     <label className="flex gap-3 font-normal leading-5"><input type="checkbox" required value="yes" name="consent" className="mt-1 size-4 shrink-0"/>I’m the player’s parent or guardian. I understand that at least 2 players must register for the camp to run. I agree to the coaching fee and separate court charges, and consent to TH Coaching using these details to manage registration and contact me.</label>
      {error&&<p role="alert" className="text-red-300">{error}</p>}
      <button disabled={busy} className="min-h-12 rounded-full bg-white px-4 font-black uppercase tracking-wider text-black disabled:opacity-60">{busy?'Submitting…':'Submit registration'}</button>
     </form>}
