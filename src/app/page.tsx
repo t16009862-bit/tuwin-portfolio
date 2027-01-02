@@ -289,6 +289,7 @@ export default function Home() {
     { name: 'Gallery', href: '/gallery' },
     { name: 'Testimonials', href: '#testimonials' },
     { name: 'Partners', href: '/sponsors' },
+    { name: 'Management', href: '/management' },
     { name: 'Contact', href: '#contact' },
   ];
 
@@ -1519,6 +1520,7 @@ export default function Home() {
             <p className="text-xs text-slate-400 mt-1 uppercase tracking-wider">
               Professional Squash Athlete Portfolio
             </p>
+            <Link href="/management" className="mt-3 inline-block text-xs font-bold uppercase tracking-wider text-cyan-accent hover:text-white">Social media management ↗</Link>
             <OwnerBrandAccess />
             <div className="flex gap-4 mt-3">
               <a href="https://www.instagram.com/tuwin.herath?igsh=MjZmNG84NDF5dGdn
