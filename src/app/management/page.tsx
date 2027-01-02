@@ -21,8 +21,8 @@ export const metadata={
   title:'Social Media Management | Team TH',
   description:defaults.Intro,
   alternates:{canonical:'https://tuwinh.com/management'},
-  openGraph:{title:'Team TH Management',description:defaults.Intro,url:'https://tuwinh.com/management',images:['https://tuwinh.com/reports/nationals-lunge.webp']},
-  twitter:{card:'summary_large_image',title:'Team TH Management',description:defaults.Intro,images:['https://tuwinh.com/reports/nationals-lunge.webp']}
+  openGraph:{title:'Team TH Management',description:defaults.Intro,url:'https://tuwinh.com/management',images:[{url:'https://tuwinh.com/icon-512.png',width:512,height:512,type:'image/png',alt:'TH Management logo'}]},
+  twitter:{card:'summary',title:'Team TH Management',description:defaults.Intro,images:[{url:'https://tuwinh.com/icon-512.png',alt:'TH Management logo'}]}
 };
 
 async function content(){
