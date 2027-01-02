@@ -11,6 +11,7 @@ const defaults={
   "Production": "Upload your photos and clips to a shared folder. We edit Reels, design carousels and write captions in your voice.",
   "Publishing": "You review the content before we schedule it. We track reach, saves and enquiries to plan the next month.",
   "Featured account": "Diamond Squash Club",
+  "Client logo URL": "/diamond-squash.webp",
   "Account URL": "https://www.instagram.com/diamond.squash/",
   "Account description": "Junior development and elite squash in Shanghai. See how the club shares its training and community on Instagram.",
   "Photo 1 URL": "/reports/nationals-lunge.webp",
@@ -87,7 +88,11 @@ export default async function Management(){
       <section id="client" className="grid gap-9 py-16 md:grid-cols-2 md:gap-16 lg:py-24">
         <div>
           <p className={label+" text-zinc-400"}>Featured client</p>
-          <h2 className="mt-5 text-4xl font-medium tracking-[-.045em] sm:text-5xl">{c['Featured account']}</h2>
+          <div className="mt-5 flex items-center gap-4 sm:gap-6">
+            {(c['Featured account']===defaults['Featured account'] || c['Client logo URL']!==defaults['Client logo URL']) &&
+              <Image src={c['Client logo URL']} alt={c['Featured account']+' logo'} unoptimized width={104} height={104} className="size-20 shrink-0 object-contain sm:size-24 lg:size-[104px]"/>}
+            <h2 className="min-w-0 text-3xl font-medium tracking-[-.045em] sm:text-4xl lg:text-5xl [overflow-wrap:anywhere]">{c['Featured account']}</h2>
+          </div>
         </div>
         <div>
           <p className="max-w-md text-lg leading-8 text-zinc-300">{c['Account description']}</p>
