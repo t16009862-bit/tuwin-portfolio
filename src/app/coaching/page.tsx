@@ -1,3 +1,5 @@
+import Camp from './Camp';
+import {campOpen,campSettings,defaults} from '@/lib/junior-camp';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -14,7 +16,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/coaching' },
 };
 export default async function CoachingPage() {
-  const settings = await getCoachingSettings().catch(() => defaultCoaching);
+  const [settings,camp]=await Promise.all([getCoachingSettings().catch(()=>defaultCoaching),campSettings().catch(()=>defaults)]);
+  const open=campOpen(camp);
   return (
     <main className="min-h-screen bg-[#101010] text-white [&_#rates]:scroll-mt-40 [&_#junior-programme]:scroll-mt-40 [&_#strength-conditioning]:scroll-mt-40 [&_#online-coaching]:scroll-mt-40 [&_#booking]:scroll-mt-40 md:[&_#rates]:scroll-mt-24 md:[&_#junior-programme]:scroll-mt-24 md:[&_#strength-conditioning]:scroll-mt-24 md:[&_#online-coaching]:scroll-mt-24 md:[&_#booking]:scroll-mt-24">
       <header className="sticky top-0 z-[60] border-b border-white/10 bg-[#101010] shadow-lg shadow-black/20">
@@ -32,6 +35,7 @@ export default async function CoachingPage() {
         </nav>
       </header>
       <div className="mx-auto max-w-6xl px-5 pb-7 sm:px-8 md:pb-12">
+        {open&&<a href="#camp" className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-5 py-4 text-black"><span className="text-sm font-extrabold uppercase">{camp.Title} · {camp.Dates}</span><span className="text-xs font-black uppercase tracking-wider underline underline-offset-4">Register for camp</span></a>}
         <section className="grid gap-8 py-10 md:grid-cols-[1.2fr_0.8fr] md:items-center md:py-16">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-accent">PSA professional · WSF Level 1 coach</p>
@@ -56,6 +60,7 @@ export default async function CoachingPage() {
             </a>
           </div>
         </section>
+        {Date.now()<Date.parse('2027-01-13T00:00:00+05:30')&&<Camp c={camp} open={open}/>}
         <CoachingBooking />
         <MeetingBooking title={settings.JuniorMeetingTitle} description={settings.JuniorMeetingDescription}/>
         <CoachingServices settings={settings} />
