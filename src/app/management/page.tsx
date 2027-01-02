@@ -44,44 +44,62 @@ export default async function Management(){
   const contact='https://wa.me/'+c.WhatsApp+'?text='+encodeURIComponent(c.Enquiry.trim()+' ');
   const steps=[['01','Planning',c.Planning],['02','Content creation',c.Production],['03','Publishing & reporting',c.Publishing]];
   const photos=[c['Photo 1 URL'],c['Photo 2 URL'],c['Photo 3 URL']];
-  return <main className="min-h-screen bg-[#06070a] text-white">
-    <div className="mx-auto max-w-6xl px-5 sm:px-9">
-      <header className="flex items-center justify-between border-b border-white/15 py-5">
-        <Link href="/" aria-label="TH Management, back to Tuwin Herath" className="flex flex-col items-center">
-          <Image src="/th-monogram.svg" alt="TH" width={78} height={59} priority/>
-          <span className="text-[10px] font-bold uppercase tracking-[0.21em] text-cyan-accent">Management</span>
+  const label="text-[11px] font-semibold uppercase tracking-[.18em]";
+  const wrap="mx-auto w-full max-w-[1320px] px-6 sm:px-12 lg:px-16";
+  const button="inline-flex items-center justify-center bg-white text-black px-7 min-h-12 text-sm font-semibold transition-colors hover:bg-zinc-300";
+  return <main className="min-h-screen bg-[#090909] font-sans text-white [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4">
+    <header className={wrap}>
+      <div className="flex items-center justify-between border-b border-white/20 py-5">
+        <Link href="/" className="flex flex-col items-center gap-1" aria-label="TH Management home">
+          <Image src="/th-monogram.svg" alt="TH" width={64} height={48} priority/>
+          <span className="text-[9px] font-semibold uppercase tracking-[.24em]">Management</span>
         </Link>
-        <Link className="py-3 text-sm text-slate-300 hover:text-white" href="/">← Tuwin Herath</Link>
-      </header>
-      <section className="grid items-center gap-12 py-12 lg:grid-cols-2 lg:gap-16 lg:py-20">
-        <div className="min-w-0">
-          <p className="mb-5 text-xs font-bold uppercase tracking-[0.22em] text-cyan-accent">Team TH  /  Instagram</p>
-          <h1 className="text-[clamp(1.75rem,8.4vw,4.25rem)] font-black uppercase leading-[1.02] tracking-[-0.045em] [overflow-wrap:anywhere] lg:text-[clamp(3rem,5.15vw,3.75rem)]">{c.Headline}</h1>
-          <p className="mt-6 max-w-lg text-base leading-7 text-slate-300 sm:text-lg">{c.Intro}</p>
-          <a href={contact} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex min-h-12 items-center rounded-full bg-cyan-accent px-6 text-sm font-bold text-black hover:bg-white">Discuss your page on WhatsApp ↗</a>
+        <nav aria-label="Management" className="flex items-center gap-8 text-sm text-zinc-300 [&_a:hover]:text-white">
+          <a className="hidden sm:block" href="#services">Services</a>
+          <a className="hidden sm:block" href="#client">Client work</a>
+          <Link href="/">Tuwin Herath</Link>
+        </nav>
+      </div>
+    </header>
+    <section className={wrap+" grid items-center gap-10 py-10 sm:py-16 lg:grid-cols-[1.15fr_1fr] lg:gap-14"}>
+      <div className="min-w-0">
+        <p className={label+" text-zinc-400"}>Team TH Management</p>
+        <h1 className="mt-6 text-[clamp(2rem,11.2vw,5rem)] font-medium leading-[1.02] tracking-[-.055em] lg:text-[clamp(3.25rem,5.85vw,5rem)] [overflow-wrap:anywhere]">{c.Headline}</h1>
+        <p className="mt-7 max-w-[28rem] text-base leading-relaxed text-zinc-300 sm:text-lg">{c.Intro}</p>
+        <a href={contact} target="_blank" rel="noopener noreferrer" className={button+" mt-9"}>Enquire on WhatsApp</a>
+      </div>
+      <div className="relative aspect-[5/4] lg:aspect-[10/11]">
+        <Image src={photos[0]} unoptimized fill priority alt="" className="object-cover grayscale"/>
+      </div>
+    </section>
+    <section id="services" className="bg-[#f5f5f3] text-zinc-950">
+      <div className={wrap+" grid gap-10 py-16 lg:grid-cols-[1fr_2fr] lg:gap-16 lg:py-24"}>
+        <h2 className="text-4xl font-medium tracking-[-.045em] sm:text-5xl">Services</h2>
+        <ol className="border-b border-black/20">{steps.map(([n,title,body])=>
+          <li key={n} className="grid grid-cols-[2rem_1fr] gap-x-3 gap-y-3 border-t border-black/20 py-7 md:grid-cols-[2rem_1fr_1.5fr] md:gap-x-6">
+            <span className="pt-1 font-mono text-xs text-zinc-600">{n}</span>
+            <h3 className="text-xl font-medium leading-tight tracking-tight">{title}</h3>
+            <p className="col-start-2 leading-7 text-zinc-700 md:col-start-3">{body}</p>
+          </li>)}</ol>
+      </div>
+    </section>
+    <div className={wrap}>
+      <section id="client" className="grid gap-9 py-16 md:grid-cols-2 md:gap-16 lg:py-24">
+        <div>
+          <p className={label+" text-zinc-400"}>Featured client</p>
+          <h2 className="mt-5 text-4xl font-medium tracking-[-.045em] sm:text-5xl">{c['Featured account']}</h2>
         </div>
-        <div className="grid grid-cols-[1.25fr_1fr] grid-rows-2 gap-2 overflow-hidden rounded-2xl bg-[#0c1c21] aspect-[6/5]">
-          {photos.map((url,i)=><figure key={i} className={'relative min-h-0 '+(i===0?'row-span-2':'')}>
-            <Image src={url} unoptimized fill sizes="(min-width:1024px) 25vw, 55vw" priority={i===0} alt="" className="object-cover"/>
-            <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent px-3 pb-3 pt-9 text-[10px] font-bold uppercase tracking-widest sm:text-xs">{['Match day','Off court','Training'][i]}</figcaption>
-          </figure>)}
+        <div>
+          <p className="max-w-md text-lg leading-8 text-zinc-300">{c['Account description']}</p>
+          <a className="mt-5 inline-block border-b border-white/60 py-2 text-sm font-medium hover:border-white" href={c['Account URL']} target="_blank" rel="noopener noreferrer">View on Instagram</a>
         </div>
       </section>
-      <section className="border-t border-white/15 py-10">
-        <h2 className="text-3xl font-bold tracking-tight">How we manage your page</h2>
-        <div className="mt-7 grid gap-7 md:grid-cols-3">{steps.map(([n,title,body])=>
-          <div key={n}><h3 className="text-lg font-bold"><span className="mr-3 text-sm text-cyan-accent">{n}</span>{title}</h3>
-          <p className="mt-2 text-sm leading-6 text-slate-300">{body}</p></div>)}</div>
-      </section>
-      <section className="mb-10 flex flex-wrap items-center justify-between gap-6 rounded-2xl border border-cyan-400/20 bg-[#0c1c21] p-6 sm:p-9">
-        <div className="max-w-xl"><p className="text-xs font-bold uppercase tracking-widest text-cyan-accent">Featured account</p>
-        <h2 className="mt-2 text-2xl font-bold">{c['Featured account']}</h2>
-        <p className="mt-2 text-sm leading-6 text-slate-300">{c['Account description']}</p></div>
-        <a className="rounded-full border border-white/40 px-5 py-3 text-sm font-bold hover:border-cyan-accent" href={c['Account URL']} target="_blank" rel="noopener noreferrer">View on Instagram ↗</a>
-      </section>
-      <footer className="flex flex-wrap justify-between gap-4 border-t border-white/15 py-7 text-sm text-slate-400">
-        <span>© {new Date().getFullYear()} Team TH. All rights reserved.</span>
-        <a className="text-cyan-accent" href={contact} target="_blank" rel="noopener noreferrer">Request a proposal ↗</a>
+      <div className="grid grid-cols-[2fr_3fr] gap-3 sm:gap-6">
+        {photos.slice(1).map((src,i)=><div key={i} className="relative h-[clamp(10rem,26vw,22rem)]"><Image src={src} unoptimized fill alt="" className="object-cover grayscale"/></div>)}
+      </div>
+      <footer className="flex flex-wrap items-center justify-between gap-6 py-12">
+        <span className="text-sm text-zinc-400">© {new Date().getFullYear()} Team TH Management</span>
+        <a className={button} href={contact} target="_blank" rel="noopener noreferrer">Request a proposal</a>
       </footer>
     </div>
   </main>;
