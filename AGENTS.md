@@ -5,3 +5,6 @@ This version has breaking changes — APIs, conventions, and file structure may 
 <!-- END:nextjs-agent-rules -->
 
 For new website content or documents, provide matching self-service editors in the Vercel admin panel. Preserve existing content and access restrictions. Verify both deployments.
+
+
+Never add emoji to the website. Keep link and button labels plain text. Use SVG icons for functional controls, never emoji or Unicode pictographs.

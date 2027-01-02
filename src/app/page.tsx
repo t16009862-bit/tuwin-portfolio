@@ -505,7 +505,7 @@ export default function Home() {
             <div className="relative group">
               {/* Floating Badge 2 - Peak WR */}
               <div className="absolute -bottom-6 right-0 z-20 animate-float-delayed glass-card-layered-orange px-5 py-3 border border-orange-accent/20 flex items-center gap-3">
-                <span className="text-2xl text-orange-accent">🏆</span>
+                <svg aria-hidden="true" className="size-6 shrink-0 text-orange-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M7 3h10v6a5 5 0 0 1-10 0V3ZM7 5H3v1a5 5 0 0 0 4.5 5M17 5h4v1a5 5 0 0 1-4.5 5M12 14v4m-4 3h8m-7 0 1-3h4l1 3"/></svg>
                 <div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-orange-accent">Peak World Rank</div>
                   <div className="text-sm font-black text-white">WR No. <RollingNumber value={bio.worldRank} /></div>
@@ -562,7 +562,7 @@ export default function Home() {
                   <h3 className="text-balance text-3xl font-black leading-tight text-white sm:text-4xl">{spotlight.name}</h3>
                   {spotlight.caption && <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-slate-200 md:mx-0">{spotlight.caption}</p>}
                   <a href={spotlight.website || "/sponsors"} target={spotlight.website ? "_blank" : undefined} rel={spotlight.website ? "noopener noreferrer" : undefined} className="mt-5 inline-flex items-center rounded-full bg-cyan-accent px-5 py-2.5 text-sm font-bold text-black hover:bg-white">
-                    {spotlight.website ? "Visit Partner Website" : "View Partners"} <span aria-hidden="true" className="ml-2">{spotlight.website ? "↗" : "→"}</span>
+                    {spotlight.website ? "Visit Partner Website" : "View Partners"}
                   </a>
                 </div>
               </div>
@@ -1520,7 +1520,7 @@ export default function Home() {
             <p className="text-xs text-slate-400 mt-1 uppercase tracking-wider">
               Professional Squash Athlete Portfolio
             </p>
-            <Link href="/management" className="mt-3 inline-block text-xs font-bold uppercase tracking-wider text-cyan-accent hover:text-white">Social media management ↗</Link>
+            <Link href="/management" className="mt-3 inline-block text-xs font-bold uppercase tracking-wider text-cyan-accent hover:text-white">Social media management</Link>
             <OwnerBrandAccess />
             <div className="flex gap-4 mt-3">
               <a href="https://www.instagram.com/tuwin.herath?igsh=MjZmNG84NDF5dGdn
