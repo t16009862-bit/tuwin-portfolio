@@ -19,7 +19,10 @@ export default async function CoachingPage() {
     <main className="min-h-screen bg-[#101010] text-white [&_#rates]:scroll-mt-40 [&_#junior-programme]:scroll-mt-40 [&_#strength-conditioning]:scroll-mt-40 [&_#online-coaching]:scroll-mt-40 [&_#booking]:scroll-mt-40 md:[&_#rates]:scroll-mt-24 md:[&_#junior-programme]:scroll-mt-24 md:[&_#strength-conditioning]:scroll-mt-24 md:[&_#online-coaching]:scroll-mt-24 md:[&_#booking]:scroll-mt-24">
       <header className="sticky top-0 z-[60] border-b border-white/10 bg-[#101010] shadow-lg shadow-black/20">
         <nav aria-label="Coaching navigation" className="mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-2 px-3 py-3 sm:px-8 md:flex md:justify-between md:gap-4 md:py-5">
-          <Link href="/" className="text-sm font-bold uppercase tracking-widest text-white hover:text-cyan-accent"><Image src="/th-monogram.svg" alt="Tuwin Herath home" width={1279} height={970} className="h-auto w-11 shrink-0 sm:w-12" /></Link>
+          <Link href="/" aria-label="TH Coaching, back to homepage" className="inline-flex w-fit shrink-0 items-center gap-2 sm:gap-3">
+            <Image src="/th-monogram.svg" alt="" width={1279} height={970} className="h-auto w-11 shrink-0 sm:w-12" />
+            <span className="whitespace-nowrap text-xs font-black uppercase tracking-wide sm:text-base">TH Coaching</span>
+          </Link>
           <Link href="/" className="whitespace-nowrap text-xs font-semibold text-cyan-accent hover:text-white md:ml-auto md:text-sm">← Back to homepage</Link>
           <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 md:flex-nowrap md:gap-4">
             <Link href="/coaching/portal" className="inline-flex min-h-10 items-center whitespace-nowrap text-sm font-bold text-cyan-accent hover:text-white">Client Login</Link>
